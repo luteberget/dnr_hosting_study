@@ -1,0 +1,161 @@
+From bd0e0bbf63b64b465df7aa2ae365326fd2afc468 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
+Date: Tue, 3 Nov 2026 16:02:02 +0100
+Subject: [PATCH 06/11] KILE: truncate negative net load at zero per consumer
+ and period
+
+An exporting consumer gave a negative expected energy not supplied, so
+the KILE cost could be negative (-0.116 NOK in the test), which rewards
+disconnecting the exporter. ExpectedConsumptionFromDemand.PowerSpans now
+reports max(0, active demand). All KILE computations, with and without
+ExpectedConsumptionCache, go through it, so KILE is never negative. The
+truncation is constant within a period, so the cache's interpolation
+stays exact.
+
+This understates the cost for prosumers, whose local generation also
+stops in an outage, since only the net load is known.
+
+The tests check, with and without the cache, that KILE with exporting
+consumers equals KILE with their active load set to zero in those
+periods, and that the KILE delta agrees with the full value.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
+---
+ .../Kile/ExpectedConsumptionFromDemand.cs     | 11 ++-
+ .../NegativeLoadTests.cs                      | 90 +++++++++++++++++++
+ 2 files changed, 98 insertions(+), 3 deletions(-)
+
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Kile/ExpectedConsumptionFromDemand.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Kile/ExpectedConsumptionFromDemand.cs
+index 1872fa8..ae18834 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Kile/ExpectedConsumptionFromDemand.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Kile/ExpectedConsumptionFromDemand.cs
+@@ -41,8 +41,13 @@ namespace Sintef.Pgo.Core
+ 
+ 		/// <summary>
+ 		/// Presents the demands given for each period as a sequence of
+-		/// spans of constant power consumption for the given 
+-		/// <paramref name="consumer"/>, from <paramref name="startTime"/> onward
++		/// spans of constant power consumption for the given
++		/// <paramref name="consumer"/>, from <paramref name="startTime"/> onward.
++		///
++		/// A negative active demand (a net export) is truncated at zero, so the
++		/// expected consumption is never negative. This understates the energy not
++		/// supplied for a prosumer, whose local generation also stops during an outage,
++		/// but only the net load is known.
+ 		/// </summary>
+ 		public override IEnumerable<PowerSpan> PowerSpans(Bus consumer, DateTime startTime)
+ 		{
+@@ -61,7 +66,7 @@ namespace Sintef.Pgo.Core
+ 				{
+ 					Start = period.StartTime,
+ 					Length = period.Length,
+-					ActivePower = _allPeriodData[periodIndex].Demands.ActivePowerDemand(consumer),
++					ActivePower = Math.Max(0, _allPeriodData[periodIndex].Demands.ActivePowerDemand(consumer)),
+ 					IsLast = (periodIndex == _allPeriodData.Count - 1)
+ 				};
+ 
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+index 1626b95..dd5c2c0 100644
+--- a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+@@ -428,6 +428,96 @@ namespace Sintef.Pgo.Core.Test
+ 
+ 		#endregion
+ 
++		#region KILE
++
++		/// <summary>
++		/// KILE uses the net load truncated at zero, per consumer and period. An exporting consumer
++		/// costs nothing (rather than a negative cost, which would reward disconnecting it).
++		/// </summary>
++		[DataTestMethod]
++		[DataRow(true)]
++		[DataRow(false)]
++		public void KileCostUsesNetLoadTruncatedAtZero(bool cacheExpectedConsumption)
++		{
++			Random random = new Random(3);
++			var (problem, signedData, truncatedData) = RandomProblemWithExporters(random);
++			var network = problem.Network;
++
++			var faultProperties = LineFaultPropertiesProvider.RandomFor(network, new Random(4));
++			var categories = ConsumerCategoryProvider.RandomFor(network, new Random(5));
++			var periods = problem.Periods.ToList();
++			var signedObjective = new KileCostObjective(network, periods, new ExpectedConsumptionFromDemand(signedData), faultProperties, categories, cacheExpectedConsumption);
++			var truncatedObjective = new KileCostObjective(network, periods, new ExpectedConsumptionFromDemand(truncatedData), faultProperties, categories, cacheExpectedConsumption);
++
++			for (int i = 0; i < 5; ++i)
++			{
++				var solution = problem.RadialSolution(random);
++
++				double signedValue = signedObjective.Value(solution);
++				double truncatedValue = truncatedObjective.Value(solution);
++
++				Assert.IsTrue(signedValue >= 0, $"KILE cost {signedValue} is negative");
++				Assert.AreEqual(truncatedValue, signedValue, 1e-9 * truncatedValue);
++			}
++		}
++
++		/// <summary>
++		/// The KILE delta value agrees with the full value when some consumers export
++		/// </summary>
++		[TestMethod]
++		public void KileCostDeltaIsCorrectWithExporters()
++		{
++			Random random = new Random(6);
++			var (problem, signedData, _) = RandomProblemWithExporters(random);
++			var network = problem.Network;
++
++			var objective = new KileCostObjective(network, problem.Periods.ToList(), new ExpectedConsumptionFromDemand(signedData),
++				LineFaultPropertiesProvider.RandomFor(network, new Random(7)), ConsumerCategoryProvider.RandomFor(network, new Random(8)), true);
++
++			var solution = problem.RadialSolution(random);
++			var moves = TestUtils.AllMovesFor(solution);
++			Assert.IsTrue(moves.Any());
++
++			TestUtils.VerifyDeltaValue(objective, moves, tolerance: 1e-10);
++		}
++
++		/// <summary>
++		/// Returns a random problem with 4 periods in which every second consumer exports in odd periods, and
++		/// the period data with signed demands and with the demands truncated at zero.
++		/// The problem uses the signed demands.
++		/// </summary>
++		private static (PgoProblem problem, List<PeriodData> signedData, List<PeriodData> truncatedData) RandomProblemWithExporters(Random random)
++		{
++			var network = TestUtils.SmallRandomNetwork(random);
++			var problem = TestUtils.ProblemWithRandomDemands(network, random, periodCount: 4);
++
++			var consumers = network.Consumers.ToList();
++			var signedData = new List<PeriodData>();
++			var truncatedData = new List<PeriodData>();
++			foreach (var (data, k) in problem.AllPeriodData.Select((d, k) => (d, k)))
++			{
++				var signed = new PowerDemands(data.Demands);
++				var truncated = new PowerDemands(data.Demands);
++				for (int i = 0; i < consumers.Count; i += 2)
++				{
++					if (k % 2 == 1)
++					{
++						var demand = data.Demands.PowerDemand(consumers[i]);
++						signed.SetPowerDemand(consumers[i], new Complex(-2 * demand.Real - 1000, demand.Imaginary));
++						truncated.SetPowerDemand(consumers[i], new Complex(0, demand.Imaginary));
++					}
++				}
++				signedData.Add(new PeriodData(network, signed, data.Period));
++				truncatedData.Add(new PeriodData(network, truncated, data.Period));
++			}
++			Assert.IsTrue(signedData.Any(d => consumers.Any(c => d.Demands.ActivePowerDemand(c) < 0)), "No negative demand");
++
++			var signedProblem = new PgoProblem(signedData, new SimplifiedDistFlowProvider(), "exporters");
++			return (signedProblem, signedData, truncatedData);
++		}
++
++		#endregion
++
+ 		#region Utilities
+ 
+ 		/// <summary>
+-- 
+2.34.1
+

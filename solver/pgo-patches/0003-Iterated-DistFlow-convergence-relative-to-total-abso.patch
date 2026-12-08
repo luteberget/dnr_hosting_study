@@ -1,0 +1,192 @@
+From 078a930abdea282ad2fb4d7ae6144592c004d6f3 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
+Date: Tue, 3 Nov 2026 16:02:02 +0100
+Subject: [PATCH 03/11] Iterated DistFlow: convergence relative to total
+ absolute demand, iteration limit
+
+The convergence test was relative to the generator power. It was skipped
+when that power was exactly zero, which happens after the first iteration
+when the demands sum to zero (case vi: Exact after 1 iteration, generator
+power 0 instead of the 1358 W loss), and it is ill-conditioned when exports
+balance the load (case v). The change in generator power is now compared
+with ConvergenceTolerance (new option, default 1e-12) times the total
+absolute demand in the tree, and at least two iterations are required.
+
+There was no iteration limit by default (MaxIterations = int.MaxValue).
+The new option IterationLimit (default 10000) stops an iteration that does
+not converge, with status Failed. MaxIterations keeps its meaning (stop
+early, status Approximate).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
+---
+ .../PowerFlow/IteratedDistFlowProvider.cs     | 57 ++++++++++++++++---
+ .../NegativeLoadTests.cs                      | 52 +++++++++++++++++
+ 2 files changed, 100 insertions(+), 9 deletions(-)
+
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Solvers/PowerFlow/IteratedDistFlowProvider.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Solvers/PowerFlow/IteratedDistFlowProvider.cs
+index c8c6680..4963cf1 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Solvers/PowerFlow/IteratedDistFlowProvider.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Solvers/PowerFlow/IteratedDistFlowProvider.cs
+@@ -126,6 +126,11 @@ namespace Sintef.Pgo.Core
+ 
+ 			SetInitialVoltageAndCurrent(flow, generator);
+ 
++			// The convergence tolerance is relative to the total absolute demand in the tree.
++			// The generator power is not a useful scale, since exports may cancel the load so
++			// that the generator power is near or exactly zero.
++			double tolerance = _options.ConvergenceTolerance * TotalAbsoluteDemand(flow.NetworkConfig, generator, demands);
++
+ 			Complex prevGeneratorPower = 0;
+ 			int iteration = 0;
+ 
+@@ -138,6 +143,13 @@ namespace Sintef.Pgo.Core
+ 					break;
+ 				}
+ 
++				if (iteration == _options.IterationLimit)
++				{
++					flow.Status = FlowStatus.Failed;
++					flow.StatusDetails = "IteratedDistFlow did not converge within the iteration limit";
++					break;
++				}
++
+ 				++iteration;
+ 
+ 				// Update (steps 2 and 3)
+@@ -149,26 +161,37 @@ namespace Sintef.Pgo.Core
+ 				// Check for convergence
+ 
+ 				Complex generatorPower = flow.PowerInjection(generator);
++				double change = (generatorPower - prevGeneratorPower).Magnitude;
+ 
+-				double relativeChange = 0;
+-				if (generatorPower != 0)
+-					relativeChange = ((generatorPower - prevGeneratorPower) / generatorPower).Magnitude;
++				if (change.IsNanOrInfinity())
++					throw new Exception("The change in generator power is not a real number");
+ 
+-				if (relativeChange.IsNanOrInfinity())
+-					throw new Exception("Relative change is not a real number");
+-
+-				if (relativeChange < 1e-10)
++				// The first iteration has nothing to compare with: its line losses are computed from
++				// the initial zero currents. Require at least two iterations.
++				if (iteration > 1 && change <= tolerance)
+ 					// The change in this iteration was small. Accept the solution for this generator.
+ 					flow.Status = FlowStatus.Exact;
+ 
+ 				prevGeneratorPower = generatorPower;
+-
+-				//Console.WriteLine(generatorPower);
+ 			}
+ 
+ 			return iteration;
+ 		}
+ 
++		/// <summary>
++		/// Returns the sum of the magnitudes of the consumer demands in the tree under <paramref name="generator"/>
++		/// </summary>
++		private static double TotalAbsoluteDemand(NetworkConfiguration configuration, Bus generator, PowerDemands demands)
++		{
++			double total = 0;
++			configuration.Traverse(generator, topDownAction: bus =>
++			{
++				if (bus.IsConsumer)
++					total += demands.PowerDemand(bus).Magnitude;
++			});
++			return total;
++		}
++
+ 		/// <summary>
+ 		/// Disaggregates a power flow on an aggregated network, to produce
+ 		/// an equivalent flow on the original network
+@@ -434,6 +457,22 @@ namespace Sintef.Pgo.Core
+ 			/// and sets <see cref="FlowStatus.Approximate"/>.
+ 			/// </summary>
+ 			public int MaxIterations { get; set; } = int.MaxValue;
++
++			/// <summary>
++			/// If the solver has not converged after this many iterations, it stops
++			/// and sets <see cref="FlowStatus.Failed"/>.
++			/// Convergence normally takes well below 100 iterations, so reaching the limit
++			/// means that the iteration diverges or oscillates.
++			/// If <see cref="MaxIterations"/> is smaller, that limit applies instead.
++			/// </summary>
++			public int IterationLimit { get; set; } = 10_000;
++
++			/// <summary>
++			/// The solver has converged when the generator power changes by at most this
++			/// tolerance times the total absolute demand in the generator's tree, from one
++			/// iteration to the next.
++			/// </summary>
++			public double ConvergenceTolerance { get; set; } = 1e-12;
+ 		}
+ 
+ 		#endregion
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+index b037d9a..33d5d12 100644
+--- a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+@@ -60,6 +60,58 @@ namespace Sintef.Pgo.Core.Test
+ 			AssertIteratedDistFlowMatchesPandapower(caseName);
+ 		}
+ 
++		/// <summary>
++		/// Case v: the export exactly balances the load, so the generator power is zero.
++		/// The convergence test must not depend on the generator power being large.
++		/// </summary>
++		[TestMethod]
++		[Timeout(30000)]
++		public void IteratedDistFlowConvergesWhenExportBalancesLoad()
++		{
++			var flows = AssertIteratedDistFlowMatchesPandapower("v");
++
++			// The generator power is zero up to rounding
++			var flow = flows.Single();
++			var provider = flow.NetworkConfig.Network.Providers.Single();
++			Assert.AreEqual(0, flow.PowerInjection(provider).Magnitude, 1e-3);
++		}
++
++		/// <summary>
++		/// Case vi: the demands sum to exactly zero, so the generator power is zero after the first
++		/// iteration, before any line loss is known. The solver must not take that as convergence.
++		/// </summary>
++		[TestMethod]
++		[Timeout(30000)]
++		public void IteratedDistFlowConvergesWhenDemandsSumToZero()
++		{
++			AssertIteratedDistFlowMatchesPandapower("vi");
++		}
++
++		/// <summary>
++		/// The solver gives up, and reports failure, when it has not converged within its iteration limit
++		/// </summary>
++		[TestMethod]
++		public void IteratedDistFlowFailsWhenIterationLimitIsReached()
++		{
++			var (network, periodData) = ReadCase("iii");
++			var configuration = new NetworkConfiguration(network, new SwitchSettings(network));
++			var options = new IteratedDistFlowProvider.Options { IterationLimit = 3 };
++
++			var flow = new IteratedDistFlowProvider(options).ComputeFlow(new FlowProblem(configuration, periodData.Single().Demands));
++
++			Assert.AreEqual(FlowStatus.Failed, flow.Status);
++			Assert.AreEqual("IteratedDistFlow did not converge within the iteration limit (3 iterations)", flow.StatusDetails);
++		}
++
++		/// <summary>
++		/// The iteration limit is finite by default
++		/// </summary>
++		[TestMethod]
++		public void IteratedDistFlowHasAFiniteDefaultIterationLimit()
++		{
++			Assert.IsTrue(IteratedDistFlowProvider.DefaultOptions.IterationLimit <= 100_000);
++		}
++
+ 		/// <summary>
+ 		/// Computes the iterated DistFlow for each period of the named case, and checks the
+ 		/// flow status, line and transformer losses, generator power and voltages against
+-- 
+2.34.1
+

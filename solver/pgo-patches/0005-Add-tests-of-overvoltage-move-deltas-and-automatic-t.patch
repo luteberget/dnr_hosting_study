@@ -1,0 +1,396 @@
+From 3a2c1d0a1fd927b6cae815c5b33abd03a2ea4e01 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
+Date: Tue, 3 Nov 2026 16:02:02 +0100
+Subject: [PATCH 05/11] Add tests of overvoltage, move deltas and automatic
+ transformers with exporters
+
+Tests only. They pass without code changes.
+
+- Overvoltage from export is a violation with Iterated and Simplified
+  DistFlow, also with a lower voltage limit of 0, and LegalMove and
+  DeltaValue agree with the full check.
+- CriteriaTests: TotalLoss, LineCapacity and ConsumerVoltageLimits deltas
+  on the modified Baran-Wu case with every third consumer exporting.
+- SimplifiedDistflowCorrectnessTests: flow deltas with exporters, on the
+  small test network and through fixed ratio and automatic transformers.
+- Automatic transformers with exporters downstream (case vii) and upstream
+  (case viii): Iterated DistFlow matches pandapower, holds the output
+  voltage and converges in few iterations, also when the active power
+  through the transformer is near zero with a large reactive flow, and
+  when the export raises the input voltage 9 percent above nominal.
+  Simplified DistFlow holds the output voltage and stays within 2 percent
+  of pandapower. The criteria deltas agree with the full evaluation.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
+---
+ .../Sintef.Pgo.Core.Tests/CriteriaTests.cs    |  61 ++++++
+ .../NegativeLoadTests.cs                      | 181 ++++++++++++++++++
+ .../SimplifiedDistflowCorrectnessTests.cs     |  87 +++++++++
+ 3 files changed, 329 insertions(+)
+
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/CriteriaTests.cs b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/CriteriaTests.cs
+index 90ddee4..5248a3b 100644
+--- a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/CriteriaTests.cs
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/CriteriaTests.cs
+@@ -258,6 +258,67 @@ namespace Sintef.Pgo.Core.Test
+ 		[TestMethod]
+ 		public void TestDeltaTotalLossAndSimplifiedDistFlow() => TestDeltaValues<TotalLossObjective>(new SimplifiedDistFlowProvider(), 1E-9);
+ 
++		/// <summary>
++		/// Tests delta value calculations for the total loss objective, with SimplifiedDistFlow,
++		/// when some consumers export.
++		/// </summary>
++		[TestMethod]
++		public void TestDeltaTotalLossAndSimplifiedDistFlowWithExporters()
++			=> TestDeltaValues<TotalLossObjective>(new SimplifiedDistFlowProvider(), 1E-9, BaranWuWithExporters());
++
++		/// <summary>
++		/// Tests delta value calculations for the line capacity objective when some consumers export.
++		/// </summary>
++		[TestMethod]
++		public void TestDeltaLineCapacityAndSimplifiedDistFlowWithExporters()
++		{
++			var periodData = BaranWuWithExporters(g => g.Lines.Do(l => l.CurrentLimit = 15));
++
++			TestDeltaValues<LineCapacityCriterion>(new SimplifiedDistFlowProvider(), 1E-9, periodData);
++		}
++
++		/// <summary>
++		/// Tests delta value calculations for the consumer voltage limits (as objective), with SimplifiedDistFlow,
++		/// when some consumers export and voltages rise above the upper limit.
++		/// </summary>
++		[TestMethod]
++		public void TestDeltaVoltageLimitsAndSimplifiedDistFlowWithExporters()
++		{
++			var periodData = BaranWuWithExporters();
++			double generatorVoltage = periodData.Network.Providers.Min(p => p.GeneratorVoltage);
++
++			TestDeltaValues<ConsumerVoltageLimitsConstraint>(new SimplifiedDistFlowProvider(), 1E-9, periodData,
++				modify: crit =>
++				{
++					IFlowProvider flowProvider = _flowProviders[FlowApproximation.SimplifiedDF];
++					CriteriaSet myCrit = crit.WithProvider(flowProvider);
++					(myCrit.Objective as AggregateObjective).AddComponent(new ConsumerVoltageLimitsConstraint(flowProvider, 0.3), 1);
++					periodData.Network.Consumers.Do(c => { c.VMin = 0.8 * generatorVoltage; c.VMax = 1.0005 * generatorVoltage; });
++					return myCrit;
++				},
++				allMovesMayBeNeutral: "SwapSwitchStatusMove");
++		}
++
++		/// <summary>
++		/// Returns the single period modified Baran-Wu problem with every third consumer exporting:
++		/// its active demand is -1.5 times the original value.
++		/// </summary>
++		private PeriodData BaranWuWithExporters(Action<PowerGrid> modifyAction = null)
++		{
++			var data = TestUtils.CreateModifiedBaranWuCase(modifyAction);
++			var demands = new PowerDemands(data.Demands);
++			int i = 0;
++			foreach (var consumer in data.Network.Consumers)
++			{
++				if (i++ % 3 == 0)
++				{
++					var demand = demands.PowerDemand(consumer);
++					demands.SetPowerDemand(consumer, new Complex(-1.5 * demand.Real, demand.Imaginary));
++				}
++			}
++			return new PeriodData(data.Network, demands, data.Period);
++		}
++
+ 
+ 		/// <summary>
+ 		/// Tests delta value calculations for the voltage limits constraint (as objective), with SimplifiedDistFlow.
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+index 10c8149..1626b95 100644
+--- a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+@@ -247,6 +247,187 @@ namespace Sintef.Pgo.Core.Test
+ 
+ 		#endregion
+ 
++		#region Automatic transformers
++
++		/// <summary>
++		/// Iterated DistFlow reproduces pandapower's AC power flow with exporters on either side of an
++		/// automatic transformer, which holds its output voltage whatever the direction of flow.
++		/// Case vii: exporters downstream of the transformer. Strong reverse flow, near zero active power
++		/// with a large reactive flow, slightly reverse active power, and forward flow.
++		/// Case viii: an exporter upstream of the transformer. Strong export, demands summing to zero, and an
++		/// export that raises the transformer's input voltage about 9 percent above nominal.
++		/// The output voltage stays at the output end voltage, and the solver converges in few iterations.
++		/// </summary>
++		[DataTestMethod]
++		[DataRow("vii")]
++		[DataRow("viii")]
++		[Timeout(30000)]
++		public void IteratedDistFlowMatchesPandapowerWithAutomaticTransformer(string caseName)
++		{
++			var flows = AssertIteratedDistFlowMatchesPandapower(caseName);
++			var expected = ExpectedResults()["cases"][caseName];
++
++			foreach (var (flow, k) in flows.Select((f, k) => (f, k)))
++			{
++				var network = flow.NetworkConfig.Network;
++				var outputBus = network.GetBus("TS");
++				var outputLine = network.Lines.Single(l => l.IsTransformerConnection && l.Endpoints.Contains(outputBus));
++				var exp = expected[$"p{k}"];
++
++				Assert.AreEqual(10500, flow.Voltage(outputBus).Magnitude, 1e-9);
++				Assert.AreEqual((double)exp["transformer_output_p_w"], -flow.PowerFlow(outputBus, outputLine).Real, 1e-3);
++				Assert.IsTrue(flow.PowerLoss(outputLine) > 0);
++
++				int iterations = int.Parse(flow.StatusDetails.Split(' ')[0]);
++				Assert.IsTrue(iterations < 50, $"period p{k}: {flow.StatusDetails}");
++			}
++		}
++
++		/// <summary>
++		/// SimplifiedDistFlow keeps the automatic transformer's output voltage under reverse flow and reports a
++		/// positive transformer loss. Its voltages are within 2 percent of pandapower's. The largest error,
++		/// 1.4 percent, is at the exporter on the weak line upstream of the transformer in case viii, period p2,
++		/// and is the usual error of the simplified model under heavy loading, not an effect of the transformer.
++		/// </summary>
++		[DataTestMethod]
++		[DataRow("vii")]
++		[DataRow("viii")]
++		public void SimplifiedDistFlowHandlesAutomaticTransformerWithExporters(string caseName)
++		{
++			var (network, periodData) = ReadCase(caseName);
++			var expected = ExpectedResults()["cases"][caseName];
++			var configuration = new NetworkConfiguration(network, new SwitchSettings(network));
++			var outputBus = network.GetBus("TS");
++			var outputLine = network.Lines.Single(l => l.IsTransformerConnection && l.Endpoints.Contains(outputBus));
++
++			foreach (var data in periodData)
++			{
++				var flow = new SimplifiedDistFlowProvider().ComputeFlow(new FlowProblem(configuration, data.Demands));
++				var exp = expected[data.Period.Id];
++
++				Assert.AreEqual(10500, flow.Voltage(outputBus).Magnitude, 1e-9);
++				Assert.IsTrue(flow.PowerLoss(outputLine) >= 0);
++				foreach (var bus in network.Buses.Where(b => !b.IsTransformer))
++					AssertRelative((double)exp["voltages_v"][bus.Name], flow.Voltage(bus).Magnitude, 2e-2, $"period {data.Period.Id}: voltage at {bus.Name}");
++			}
++		}
++
++		/// <summary>
++		/// LegalMove and DeltaValue agree with the full evaluation for the loss, voltage and line capacity criteria
++		/// when moves shift exporters between automatic transformers and reverse the flow through them
++		/// </summary>
++		[TestMethod]
++		public void CriteriaDeltasAreCorrectWithAutomaticTransformers()
++		{
++			var flowProvider = new SimplifiedDistFlowProvider();
++			var builder = AutomaticTransformerNetworkWithExporters(flowProvider);
++			PgoSolution solution = builder.SinglePeriodSolution;
++			var moves = TestUtils.AllMovesFor(solution).ToList();
++			Assert.IsTrue(moves.Count > 3);
++
++			TestUtils.VerifyDeltaValue(new TotalLossObjective(flowProvider), moves, 1e-9);
++
++			var voltage = new ConsumerVoltageLimitsConstraint(flowProvider, 0.3);
++			TestUtils.VerifyLegalMove(voltage, moves);
++			TestUtils.VerifyDeltaValue(voltage, moves, 1e-9);
++
++			TestUtils.VerifyDeltaValue(new LineCapacityCriterion(flowProvider), moves, 1e-9);
++		}
++
++		/// <summary>
++		/// Returns a builder with two automatic transformers that feed a meshed secondary network with
++		/// exporters, and an exporter on the input side of transformer T1
++		/// </summary>
++		private static NetworkBuilder AutomaticTransformerNetworkWithExporters(IFlowProvider flowProvider)
++		{
++			var builder = new NetworkBuilder(flowProvider);
++			builder.Add("G1[generatorVoltage=20000; generationCapacity=(150000,1e9)] -- line1[z=(2,1)] -- X[consumption=(-50000,10000); vMinV=19000; vMaxV=20100] -- line2 -- T1_in");
++			builder.Add("T1_out -- line3[closed; iMax=5] -- C1[consumption=(30000,5000); vMinV=10000; vMaxV=11000] -- line4[closed] -- C2[consumption=(-80000,0); vMinV=10000; vMaxV=10600] -- line5[open] -- C3[consumption=(-60000,20000); vMinV=9500; vMaxV=10050]");
++			builder.Add("C3 -- line6[closed; iMax=5] -- C4[consumption=(20000,0); vMinV=9500; vMaxV=10500] -- line7[closed; iMax=5] -- T2_out");
++			builder.Add("C1 -- line8[open] -- C4");
++			builder.Add("C2 -- line9[open] -- C4");
++			builder.Add("T2_in -- line10 -- G2[generatorVoltage=20000; generationCapacity=(100000,1e9)]");
++			builder.AddBus("T1[transformer; ends=(T1_in,T1_out); voltages=(20000,10500); operation=auto; factor=0.98]");
++			builder.AddBus("T2[transformer; ends=(T2_in,T2_out); voltages=(20000,10000); operation=auto; factor=0.95]");
++			return builder;
++		}
++
++		#endregion
++
++		#region Overvoltage
++
++		/// <summary>
++		/// An exporter at the end of a weak line raises the voltage above its upper limit. The voltage is
++		/// checked against v_max with the computed flow.
++		/// </summary>
++		[DataTestMethod]
++		[DataRow(FlowApproximation.IteratedDF)]
++		[DataRow(FlowApproximation.SimplifiedDF)]
++		public void OvervoltageFromExportIsAViolation(FlowApproximation approximation)
++		{
++			var flowProvider = Utils.CreateFlowProvider(approximation);
++			var builder = new NetworkBuilder(flowProvider);
++			builder.Add("G[generatorVoltage=20000] -- l1[z=(8,4)] -- A[consumption=(-3000000,0); vMinV=19000; vMaxV=21000]");
++
++			PgoSolution solution = builder.SinglePeriodSolution;
++			var constraint = new ConsumerVoltageLimitsConstraint(flowProvider, 0.3);
++			var flow = solution.SinglePeriodSolutions.Single().Flow(flowProvider);
++			double voltage = flow.Voltage(builder.Network.GetBus("A")).Magnitude;
++
++			Assert.IsTrue(voltage > 21000, $"Voltage {voltage}");
++			Assert.IsFalse(constraint.IsSatisfied(solution));
++			Assert.AreEqual(voltage - 21000, constraint.Value(solution), 1e-6);
++			Assert.IsTrue(constraint.VoltageCheck.HaveUsedFlowCalculation);
++		}
++
++		/// <summary>
++		/// LegalMove and DeltaValue of the consumer voltage constraint agree with the full check
++		/// when a move connects an exporter through a weak line
++		/// </summary>
++		[TestMethod]
++		public void OvervoltageDeltasAreCorrect()
++		{
++			var flowProvider = new SimplifiedDistFlowProvider();
++			var builder = new NetworkBuilder(flowProvider);
++			builder.Add("G1[generatorVoltage=20000] -- l1[z=(0.5,0.3); closed] -- A[consumption=(-3000000,0); vMinV=19000; vMaxV=21000]");
++			builder.Add("A -- l2[z=(8,4); open] -- B[consumption=(100000,0); vMinV=19000; vMaxV=21000] -- l3[z=(0.5,0.3)] -- G2[generatorVoltage=20000]");
++			builder.Add("A -- l5[z=(0.2,0.1); open] -- G2");
++
++			PgoSolution solution = builder.SinglePeriodSolution;
++			var periodSolution = solution.SinglePeriodSolutions.Single();
++			var moves = new List<Move>();
++			foreach (Line switchToClose in periodSolution.OpenSwitches.ToList())
++			{
++				var neighbourhood = new CloseSwitchAndOpenOtherNeighbourhood(switchToClose, periodSolution.Period);
++				neighbourhood.Init(solution);
++				moves.AddRange(neighbourhood);
++			}
++
++			var constraint = new ConsumerVoltageLimitsConstraint(flowProvider, 0.3);
++
++			TestUtils.VerifyLegalMove(constraint, moves);
++			TestUtils.VerifyDeltaValue(constraint, moves, 1e-9);
++		}
++
++		/// <summary>
++		/// An overvoltage from export is a violation also when the consumer's lower voltage limit is very low
++		/// (here 0, the default). BusVoltageChecker does not assume that the voltage stays below nominal.
++		/// </summary>
++		[TestMethod]
++		public void OvervoltageIsAViolationAlsoWithALowLowerLimit()
++		{
++			var flowProvider = new IteratedDistFlowProvider(IteratedDistFlowProvider.DefaultOptions);
++			var builder = new NetworkBuilder(flowProvider);
++			builder.Add("G[generatorVoltage=20000] -- l1[z=(8,4)] -- A[consumption=(-3000000,0); vMinV=0; vMaxV=21000]");
++
++			PgoSolution solution = builder.SinglePeriodSolution;
++			var constraint = new ConsumerVoltageLimitsConstraint(flowProvider, 0.3);
++
++			Assert.IsFalse(constraint.IsSatisfied(solution));
++		}
++
++		#endregion
++
+ 		#region Utilities
+ 
+ 		/// <summary>
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/SimplifiedDistflowCorrectnessTests.cs b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/SimplifiedDistflowCorrectnessTests.cs
+index 0ac437a..81e517e 100644
+--- a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/SimplifiedDistflowCorrectnessTests.cs
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/SimplifiedDistflowCorrectnessTests.cs
+@@ -493,6 +493,93 @@ namespace Sintef.Pgo.Core.Test
+ 			VerifyFlowDelta("l5", "l4");
+ 		}
+ 
++		[TestMethod]
++		public void FlowDeltasAreCorrectForTestNetworkWithExporters()
++		{
++			// The small test network, with three of the seven consumers exporting
++			_builder.Add("N1[generator] -- L1[closed] -- N2[consumption=(1,0)] -- L2[closed] -- N3[consumption=(-3,0.5)] -- L3[closed] -- N4[consumption=(1,0)]");
++			_builder.Add("N4 -- L4[closed] -- N5[consumption=(-2,0)] -- L5[closed] -- N6[consumption=(1,0)] -- L6[open] -- N1");
++			_builder.Add("N1 -- Lx[open] -- N5");
++			_builder.Add("N3 -- Ly[open] -- N6");
++			_builder.Add("N4 -- Lz[open] -- N2");
++			_builder.Add("N10[generator] -- L10[closed] -- N11[consumption=(-4,0)] -- L11[closed] -- N12[consumption=(1,0)]");
++			_builder.Add("N2 -- La[open] -- N10");
++			_builder.Add("N3 -- Lb[open] -- N11");
++			_builder.Add("N4 -- Lc[open] -- N12");
++
++			PgoSolution solution = _builder.SinglePeriodSolution;
++			PeriodSolution perSol = solution.SinglePeriodSolutions.Single();
++			Assert.IsTrue(perSol.IsRadial);
++			Assert.IsTrue(perSol.ComputeFlow(solution.Problem.FlowProvider));
++
++			foreach (var lineToClose in perSol.OpenSwitches.ToList())
++			{
++				CloseSwitchAndOpenOtherNeighbourhood nh = new CloseSwitchAndOpenOtherNeighbourhood(lineToClose, perSol.Period);
++				nh.Init(solution);
++
++				VerifyFlowDelta(nh.Cast<SwapSwitchStatusMove>());
++			}
++		}
++
++		[TestMethod]
++		public void FlowDeltasAreCorrectForTransformersSwitchWithExporter()
++		{
++			_builder.Add("N1[generatorVoltage=11000] -- l1[closed] -- N_T1_in");
++			_builder.Add("N_T1_out -- l3 -- Join");
++			_builder.AddBus("Transformer1[transformer; ends=(N_T1_in, N_T1_out); voltages=(11000,220); operation=fixed; factor=0.9]");
++
++			_builder.Add("N2[generatorVoltage=11000] -- l2[open] -- N_T2_in");
++			_builder.Add("N_T2_out -- l4 -- Join");
++			_builder.AddBus("Transformer2[transformer; ends=(N_T2_in, N_T2_out); voltages=(11000,220); operation=fixed; factor=0.8]");
++
++			_builder.Add("Join -- l5 -- Exporter[consumption=(-10000,0)]");
++
++			VerifyFlowDelta("l1", "l2");
++		}
++
++		[TestMethod]
++		public void FlowDeltasAreCorrectForThreeTransformersSwitchWithExporters()
++		{
++			_builder.Add("G1[generatorVoltage=11000] -- line1 -- T1_in");
++			_builder.Add("T1_out -- line2 -- C1[consumption=(7000,0)] -- line3[closed] -- C2[consumption=(-8000,0)] -- line4 -- T2_in");
++			_builder.Add("T2_out -- line5 -- C3[consumption=(-9000,0)] -- line6[open] -- C4[consumption=(10000,0)] -- line7 -- T3_out");
++			_builder.Add("T3_in -- line8 -- G2[generatorVoltage=11000]");
++			_builder.AddBus("T1[transformer; ends=(T1_in,T1_out); voltages=(11000,22000); operation=fixed; factor=0.9]");
++			_builder.AddBus("T2[transformer; ends=(T2_in,T2_out); voltages=(21000,22000); operation=fixed; factor=0.8]");
++			_builder.AddBus("T3[transformer; ends=(T3_in,T3_out); voltages=(11000,22000); operation=fixed; factor=0.7]");
++
++			VerifyFlowDelta("line3", "line6");
++		}
++
++		[TestMethod]
++		public void FlowDeltasAreCorrectForAutomaticTransformersWithExporters()
++		{
++			// Two automatic transformers feed a meshed secondary network with exporters. A third exporter sits
++			// on the input side of transformer T1. Moves shift the exporters between the transformers and
++			// reverse the flow through them.
++			_builder.Add("G1[generatorVoltage=20000] -- line1 -- X[consumption=(-50000,10000)] -- line2 -- T1_in");
++			_builder.Add("T1_out -- line3[closed] -- C1[consumption=(30000,5000)] -- line4[closed] -- C2[consumption=(-80000,0)] -- line5[open] -- C3[consumption=(-60000,20000)]");
++			_builder.Add("C3 -- line6[closed] -- C4[consumption=(20000,0)] -- line7[closed] -- T2_out");
++			_builder.Add("C1 -- line8[open] -- C4");
++			_builder.Add("C2 -- line9[open] -- C4");
++			_builder.Add("T2_in -- line10 -- G2[generatorVoltage=20000]");
++			_builder.AddBus("T1[transformer; ends=(T1_in,T1_out); voltages=(20000,10500); operation=auto; factor=0.98]");
++			_builder.AddBus("T2[transformer; ends=(T2_in,T2_out); voltages=(20000,10000); operation=auto; factor=0.95]");
++
++			PgoSolution solution = _builder.SinglePeriodSolution;
++			PeriodSolution perSol = solution.SinglePeriodSolutions.Single();
++			Assert.IsTrue(perSol.IsRadial);
++			Assert.IsTrue(perSol.ComputeFlow(solution.Problem.FlowProvider));
++
++			foreach (var lineToClose in perSol.OpenSwitches.ToList())
++			{
++				CloseSwitchAndOpenOtherNeighbourhood nh = new CloseSwitchAndOpenOtherNeighbourhood(lineToClose, perSol.Period);
++				nh.Init(solution);
++
++				VerifyFlowDelta(nh.Cast<SwapSwitchStatusMove>());
++			}
++		}
++
+ 		private void VerifyFlowDelta(string switchToOpen, string switchToClose)
+ 		{
+ 			PgoSolution mpSol = _builder.SinglePeriodSolution;
+-- 
+2.34.1
+

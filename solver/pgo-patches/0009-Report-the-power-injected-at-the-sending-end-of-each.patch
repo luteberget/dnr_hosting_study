@@ -1,0 +1,122 @@
+From d23c83149336e43c404b5ebd9970d4fd1f182b97 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
+Date: Tue, 3 Nov 2026 16:02:02 +0100
+Subject: [PATCH 09/11] Report the power injected at the sending end of each
+ line in JSON flows
+
+In the flows of a JSON solution, each line is listed under the node where
+active power enters it. When the line had to be turned around for this,
+the reported power was the power flowing into the line at the other end,
+negated. That is the power arriving at the receiving end, which differs
+from the injected power by the line loss. Before negative loads this
+happened only for lines defined against the direction of flow. With
+exports it happens for every line with reverse flow.
+
+The power is now taken at the presented sending end, as the data contract
+documents for injected_power. The flow parser, which reads these powers
+back, already treats the value as the power at the sending end.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
+---
+ .../Sintef.Pgo.Core/Parsers/PgoJsonParser.cs  | 24 ++++++----------
+ .../JsonApi/JsonClasses.cs                    |  3 ++
+ .../NegativeLoadTests.cs                      | 28 +++++++++++++++++++
+ 3 files changed, 40 insertions(+), 15 deletions(-)
+
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Parsers/PgoJsonParser.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Parsers/PgoJsonParser.cs
+index 24784f8..996cccb 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Parsers/PgoJsonParser.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Parsers/PgoJsonParser.cs
+@@ -1066,26 +1066,20 @@ namespace Sintef.Pgo.Core.IO
+ 			{
+ 				var (upstream, downstream) = (line.Node1, line.Node2);
+ 
+-				// Compute power and current
+-				var power = computedFlow.PowerFlow(upstream, line);
+-				var current = computedFlow.Current(line);
+-				var loss = computedFlow.PowerLoss(line);
+-
+ 				// Prefer presenting the line in upstream->downstream direction,
+ 				if (periodSolution.NetConfig.UpstreamBus(upstream) == downstream)
+-				{
+ 					(upstream, downstream) = (downstream, upstream);
+-					power = -power;
+-					current = -current;
+-				}
+ 
+-				// but most important: Choose upstream node to get positive real power
+-				if (power.Real < 0)
+-				{
++				// but most important: present the line from the end where active power enters it.
++				// Under reverse flow, e.g. when consumers export, this is the downstream end.
++				if (computedFlow.PowerFlow(upstream, line).Real < 0)
+ 					(upstream, downstream) = (downstream, upstream);
+-					power = -power;
+-					current = -current;
+-				}
++
++				// Compute power and current. The power is the power injected into the line at the
++				// presented upstream end, so the power arriving at the other end is power minus loss.
++				var power = computedFlow.PowerFlow(upstream, line);
++				var current = computedFlow.Current(line);
++				var loss = computedFlow.PowerLoss(line);
+ 
+ 				powerFlow.Currents.AddOrNew(upstream.Name, new OutgoingCurrent
+ 				{
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.DataContracts/JsonApi/JsonClasses.cs b/Sintef.Pgo/Core/Sintef.Pgo.DataContracts/JsonApi/JsonClasses.cs
+index f557b2e..8e50a38 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.DataContracts/JsonApi/JsonClasses.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.DataContracts/JsonApi/JsonClasses.cs
+@@ -814,6 +814,9 @@ namespace Sintef.Pgo.DataContracts
+ 		/// <summary>
+ 		/// The power injected into various lines. Keyed by originating node,
+ 		/// and for each node a list of targets with the power injected into the line is provided. Given in MW.
++		/// Each line is listed under the node where active power enters it, so the active power is not negative.
++		/// When power flows back toward a provider, e.g. because consumers export, the originating node is the
++		/// line's downstream end.
+ 		/// </summary>
+ 		[JsonProperty(PropertyName = "injected_power")]
+ 		public Dictionary<string, List<OutgoingPower>> Powers;
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+index ea8a27b..a3d97f3 100644
+--- a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+@@ -41,6 +41,34 @@ namespace Sintef.Pgo.Core.Test
+ 			Assert.AreEqual(new Complex(-100, 10), builder.Demands.PowerDemand(builder.Network.GetBus("Consumer")));
+ 		}
+ 
++		/// <summary>
++		/// In the flows of a JSON solution, each line is presented from the end where active power enters it,
++		/// and the reported power is the power injected there. Under reverse flow this is the downstream end.
++		/// </summary>
++		[TestMethod]
++		public void JsonSolutionReportsPowerInjectedAtTheSendingEnd()
++		{
++			var (network, periodData) = ReadCase("iii");
++			var flowProvider = new IteratedDistFlowProvider(IteratedDistFlowProvider.DefaultOptions);
++			var solution = new PgoSolution(new PgoProblem(periodData.Single(), flowProvider));
++			var flow = solution.SinglePeriodSolutions.Single().Flow(flowProvider);
++
++			var reported = IO.PgoJsonParser.ConvertToJson(solution, flowProvider).Flows.Single();
++
++			var entries = reported.Powers.SelectMany(kv => kv.Value.Select(p => (from: network.GetBus(kv.Key), power: p))).ToList();
++			Assert.AreEqual(network.Lines.Count(), entries.Count);
++			foreach (var (from, power) in entries)
++			{
++				var line = network.GetLine(power.LineId);
++				Assert.IsTrue(power.ActivePower > 0, $"line {line.Name}");
++				Assert.AreEqual(flow.PowerFlow(from, line).Real / 1e6, power.ActivePower, 1e-12, $"line {line.Name}");
++				Assert.AreEqual(flow.PowerLoss(line) / 1e6, power.PowerLoss, 1e-12, $"line {line.Name}");
++			}
++
++			// L1 carries power from A back to the provider
++			Assert.IsTrue(reported.Powers["A"].Any(p => p.Target == "P"));
++		}
++
+ 		#endregion
+ 
+ 		#region Iterated DistFlow against pandapower
+-- 
+2.34.1
+

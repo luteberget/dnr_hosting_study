@@ -1,0 +1,3 @@
+[submodule "solver/pgo"]
+	path = solver/pgo
+	url = https://github.com/SINTEF-Optimization/pgo.git

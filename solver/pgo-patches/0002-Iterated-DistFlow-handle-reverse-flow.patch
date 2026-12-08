@@ -1,0 +1,1816 @@
+From f246ccccfc780c583175b1a6a3c44f82ecd04319 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
+Date: Tue, 3 Nov 2026 16:02:01 +0100
+Subject: [PATCH 02/11] Iterated DistFlow: handle reverse flow
+
+Two checks assumed that power flows away from the providers.
+
+- The divergence test marked the flow Failed when the active line loss
+  exceeded the active power at the line's downstream end. That power is
+  negative when the subtree exports, so any reverse flow failed. The test
+  now compares the magnitudes of the complex loss and power. |loss| >
+  |power| means |zI| > |V| at the downstream end, which no valid solution
+  has. For forward flow at unity power factor this is the old test
+  (DivergenceIsReported still reports divergence after 220 iterations).
+- FlowConsistencyChecker put a bus injection on the 'in' or 'out' side of
+  the node balance by its sign. With an exporting consumer or an absorbing
+  provider this put two large, cancelling terms on one side, and rounding
+  errors of 1e-8 VA showed as relative errors near 1. Generation now goes
+  on the 'in' side and consumption on the 'out' side, by the bus' role.
+
+Adds the networks in Tests/Data/NegativeLoad with their pandapower power
+flows, and make_negload_cases.py, which makes them. The tests cover case i
+(an exporter, the trunk still flows forward), ii (reverse flow on two
+branches) and iii (a whole feeder exports through the provider). Before
+the fix, ii and iii fail after one iteration. The JSON input still rejects
+negative active load, so the test helper sets the active loads after
+parsing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
+---
+ .../PowerFlow/IteratedDistFlowProvider.cs     |   6 +-
+ .../Util/FlowConsistencyChecker.cs            |   6 +-
+ .../Data/NegativeLoad/make_negload_cases.py   | 294 ++++++++++++++++++
+ .../Data/NegativeLoad/negload_expected.json   | 212 +++++++++++++
+ .../Data/NegativeLoad/negload_i_demand.json   |  39 +++
+ .../Data/NegativeLoad/negload_i_network.json  |  59 ++++
+ .../Data/NegativeLoad/negload_ii_demand.json  |  48 +++
+ .../Data/NegativeLoad/negload_ii_network.json |  73 +++++
+ .../Data/NegativeLoad/negload_iii_demand.json |  48 +++
+ .../NegativeLoad/negload_iii_network.json     |  73 +++++
+ .../Data/NegativeLoad/negload_iv_demand.json  |  39 +++
+ .../Data/NegativeLoad/negload_iv_network.json |  89 ++++++
+ .../Data/NegativeLoad/negload_v_demand.json   |  30 ++
+ .../Data/NegativeLoad/negload_v_network.json  |  45 +++
+ .../Data/NegativeLoad/negload_vi_demand.json  |  30 ++
+ .../Data/NegativeLoad/negload_vi_network.json |  45 +++
+ .../Data/NegativeLoad/negload_vii_demand.json |  72 +++++
+ .../NegativeLoad/negload_vii_network.json     | 102 ++++++
+ .../NegativeLoad/negload_viii_demand.json     |  61 ++++
+ .../NegativeLoad/negload_viii_network.json    | 102 ++++++
+ .../NegativeLoadTests.cs                      | 110 +++++++
+ 21 files changed, 1581 insertions(+), 2 deletions(-)
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/make_negload_cases.py
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_expected.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_i_demand.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_i_network.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_ii_demand.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_ii_network.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_iii_demand.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_iii_network.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_iv_demand.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_iv_network.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_v_demand.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_v_network.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_vi_demand.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_vi_network.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_vii_demand.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_vii_network.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_viii_demand.json
+ create mode 100644 Sintef.Pgo/Tests/Data/NegativeLoad/negload_viii_network.json
+
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Solvers/PowerFlow/IteratedDistFlowProvider.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Solvers/PowerFlow/IteratedDistFlowProvider.cs
+index 1a33e9b..c8c6680 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Solvers/PowerFlow/IteratedDistFlowProvider.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Solvers/PowerFlow/IteratedDistFlowProvider.cs
+@@ -313,7 +313,11 @@ namespace Sintef.Pgo.Core
+ 					// Normal line
+ 					var current = flow.Current(upstreamLine);
+ 					Complex powerLoss = upstreamLine.Impedance * current * Complex.Conjugate(current);
+-					if (powerLoss.Real > power.Real)
++
++					// The power at the line's downstream end has either sign: it is negative when the
++					// subtree exports. Compare magnitudes. |loss| > |power| means |z I| > |V| at the
++					// downstream end, which does not happen in a valid solution.
++					if (powerLoss.Magnitude > power.Magnitude)
+ 					{
+ 						flow.Status = FlowStatus.Failed;
+ 						flow.StatusDetails = "IteratedDistFlow diverged; power loss in line exceeds output power";
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Util/FlowConsistencyChecker.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Util/FlowConsistencyChecker.cs
+index f7122b7..c2ef8ab 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Util/FlowConsistencyChecker.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Util/FlowConsistencyChecker.cs
+@@ -132,8 +132,12 @@ namespace Sintef.Pgo.Core
+ 
+ 				var powerOut = bus.IncidentLines.Except(upstream).Select(line => flow.PowerFlow(bus, line)).ComplexSum();
+ 
++				// Put generation on the 'in' side and consumption on the 'out' side by the bus' role,
++				// not by the sign of the injection. A provider may absorb power and a consumer may export.
++				// Classifying by sign would then put two large, cancelling terms on the same side and
++				// make the relative error meaningless.
+ 				var injected = flow.PowerInjection(bus);
+-				if (injected.Real > 0)
++				if (bus.IsProvider)
+ 					powerIn += injected;
+ 				else
+ 					powerOut -= injected; // Consumed
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/make_negload_cases.py b/Sintef.Pgo/Tests/Data/NegativeLoad/make_negload_cases.py
+new file mode 100644
+index 0000000..1884c80
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/make_negload_cases.py
+@@ -0,0 +1,294 @@
++"""Small PGO JSON networks with negative consumer load, and their pandapower power flows.
++
++Usage: uv run --with pandapower==3.5.6 python make_negload_cases.py OUTDIR
++
++Writes negload_<case>_network.json and negload_<case>_demand.json for each case, and
++negload_expected.json with pandapower's results: total line loss, transformer loss,
++generator power and the voltage magnitude of every node, per period, in W, var and V.
++These are the reference values of the tests in
++Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs.
++
++Cases
++  i     one exporter, export smaller than the feeder load, so the trunk still flows forward
++  ii    reverse flow on two branches, trunk forward
++  iii   a whole feeder exports, through the provider, to the other feeder and beyond
++  iv    an exporter behind a fixed ratio transformer (period 0 reverse flow, period 1 forward flow)
++  v     export exactly balances the load, so the generator power is zero
++  vi    the demands sum to exactly zero (the generator supplies only the losses)
++  vii   exporters downstream of an automatic transformer. Period p0 strong reverse flow
++        through the transformer, p1 active power through it near zero with a large reactive
++        flow, p2 slightly reverse active power, p3 forward flow
++  viii  an exporter upstream of an automatic transformer. Period p0 strong export that
++        the provider absorbs, p1 demands summing to zero, p2 an export that raises the
++        transformer's input voltage about 9 percent above nominal
++
++PGO is a single-phase model with line-to-line voltages. Losses and voltages equal
++pandapower's.
++
++For case iv the PGO transformer (ideal fixed ratio, loss (1 - pf) times the power
++entering it) is modelled in pandapower by referring the secondary side to the primary
++voltage (impedances times ratio^2), merging the two transformer nodes, and adding the
++transformer loss as a load on the merged node, updated by fixed point iteration until it
++equals (1 - pf) times the power that enters the transformer.
++
++For cases vii and viii the automatic transformer holds its output voltage magnitude at
++the output end voltage whatever the input voltage. The secondary side is then a network
++of its own, fed by an ideal source at the output node. It is solved first. The power
++the source delivers, S, becomes a load S / pf (forward flow) or S * pf (reverse flow) at
++the transformer's input node in the primary network, which is solved second.
++"""
++import json
++import os
++import sys
++import warnings
++
++warnings.filterwarnings("ignore")
++import pandapower as pp
++
++V = 20.0  # kV
++
++
++def provider(i, v=V):
++    return {"id": i, "type": "provider", "v_gen": v, "p_gen_max": 10.0, "p_gen_min": 0.0,
++            "q_gen_max": 10.0, "q_gen_min": -10.0}
++
++
++def consumer(i, v=V):
++    return {"id": i, "type": "consumer", "v_min": 0.9 * v, "v_max": 1.1 * v}
++
++
++def node(i, v=V):
++    return {"id": i, "type": "transition", "v_min": 0.9 * v, "v_max": 1.1 * v}
++
++
++def line(i, s, t, r, x):
++    return {"id": i, "source": s, "target": t, "r": r, "x": x, "imax": 1000.0}
++
++
++def network(name, nodes, lines, transformers=None):
++    n = {"@schema_version": 1, "name": name, "nodes": nodes, "lines": lines}
++    if transformers:
++        n["transformers"] = transformers
++    return n
++
++
++def demand(loads, periods=1):
++    ps = [{"id": f"p{k}", "start_time": f"2026-01-01T{k:02d}:00:00Z", "end_time": f"2026-01-01T{k + 1:02d}:00:00Z"}
++          for k in range(periods)]
++    return {"@schema_version": 1, "periods": ps,
++            "loads": [{"node_id": k, "p_loads": [p for p, _ in v], "q_loads": [q for _, q in v]} for k, v in loads.items()]}
++
++
++def automatic_transformer(v_in, v_out):
++    return {"id": "T", "connections": [{"node_id": "TP", "end_voltage": v_in}, {"node_id": "TS", "end_voltage": v_out}],
++            "modes": [{"source": "TP", "target": "TS", "operation": "automatic", "power_factor": 0.98}]}
++
++
++def cases():
++    out = {}
++    out["i"] = (network("negload i: exporter, trunk forward",
++                        [provider("P"), consumer("A"), consumer("B"), consumer("C")],
++                        [line("L1", "P", "A", 0.4, 0.3), line("L2", "A", "B", 0.5, 0.35), line("L3", "B", "C", 0.3, 0.2)]),
++                demand({"A": [(1.2, 0.4)], "B": [(-0.5, 0.05)], "C": [(0.9, 0.3)]}))
++    out["ii"] = (network("negload ii: reverse flow on branches",
++                         [provider("P"), consumer("A"), consumer("B"), consumer("C"), consumer("D")],
++                         [line("L1", "P", "A", 0.4, 0.3), line("L2", "A", "B", 0.6, 0.4),
++                          line("L3", "A", "C", 0.5, 0.35), line("L4", "C", "D", 0.3, 0.25)]),
++                 demand({"A": [(1.0, 0.3)], "B": [(-1.6, 0.0)], "C": [(1.5, 0.5)], "D": [(-0.3, 0.1)]}))
++    out["iii"] = (network("negload iii: feeder exports to the provider",
++                          [provider("P"), consumer("A"), consumer("B"), consumer("C"), consumer("D")],
++                          [line("L1", "P", "A", 0.4, 0.3), line("L2", "A", "B", 0.5, 0.35),
++                           line("L3", "B", "C", 0.3, 0.2), line("L4", "P", "D", 0.6, 0.4)]),
++                  demand({"A": [(-1.0, 0.1)], "B": [(0.4, 0.1)], "C": [(-2.5, 0.0)], "D": [(0.6, 0.2)]}))
++    trafo = {"id": "T", "connections": [{"node_id": "TP", "end_voltage": 20.0}, {"node_id": "TS", "end_voltage": 10.0}],
++             "modes": [{"source": "TP", "target": "TS", "operation": "fixed_ratio", "ratio": 2.0, "power_factor": 0.98}]}
++    out["iv"] = (network("negload iv: exporter behind a transformer",
++                         [provider("P"), node("TP"), node("TS", 10.0), consumer("E", 10.0), consumer("F", 10.0)],
++                         [line("L1", "P", "TP", 0.4, 0.3), line("L2", "TS", "E", 0.2, 0.15), line("L3", "TS", "F", 0.1, 0.1)],
++                         [trafo]),
++                 demand({"E": [(-1.5, 0.1), (0.5, 0.1)], "F": [(0.3, 0.1), (0.3, 0.1)]}, periods=2))
++    # Case v: no current in L1 when B absorbs exactly what A consumes plus the loss in L2,
++    # S_B = -S_A - z2 |S_A|^2 / |V_P|^2 (V_A = V_P since L1 carries no current)
++    sa = complex(1.0e6, 0.3e6); z2 = complex(0.5, 0.4); vp = V * 1e3
++    sb = -sa - z2 * abs(sa) ** 2 / vp ** 2
++    out["v"] = (network("negload v: export balances load",
++                        [provider("P"), consumer("A"), consumer("B")],
++                        [line("L1", "P", "A", 0.3, 0.2), line("L2", "A", "B", z2.real, z2.imag)]),
++                demand({"A": [(sa.real / 1e6, sa.imag / 1e6)], "B": [(sb.real / 1e6, sb.imag / 1e6)]}))
++    # Case vi: the demands sum to exactly zero, so the generator power is zero in the first
++    # iteration of a backward/forward sweep, before any line loss is known
++    out["vi"] = (network("negload vi: demands sum to zero",
++                         [provider("P"), consumer("A"), consumer("B")],
++                         [line("L1", "P", "A", 0.3, 0.2), line("L2", "A", "B", 0.5, 0.4)]),
++                 demand({"A": [(1.0, 0.3)], "B": [(-1.0, -0.3)]}))
++    # Case vii: exporters on the output side of an automatic transformer. The output end voltage
++    # (10.5 kV) differs from the voltage a fixed ratio would give, so the regulation is visible.
++    out["vii"] = (network("negload vii: exporters downstream of an automatic transformer",
++                          [provider("P"), consumer("A"), node("TP"), node("TS", 10.5), consumer("E", 10.5), consumer("F", 10.5)],
++                          [line("L1", "P", "A", 0.4, 0.3), line("L4", "A", "TP", 0.3, 0.2),
++                           line("L2", "TS", "E", 0.2, 0.15), line("L3", "E", "F", 0.1, 0.1)],
++                          [automatic_transformer(20.0, 10.5)]),
++                  demand({"A": [(0.4, 0.1)] * 4,
++                          "E": [(-3.0, 0.2), (-1.0, 0.0), (-1.02, 0.0), (0.5, 0.1)],
++                          "F": [(0.3, 0.1), (1.0, 0.8), (1.0, 0.8), (0.3, 0.1)]}, periods=4))
++    # Case viii: an exporter on the input side of an automatic transformer, behind a weak line
++    out["viii"] = (network("negload viii: exporter upstream of an automatic transformer",
++                           [provider("P"), consumer("A"), node("TP"), node("TS", 10.5), consumer("E", 10.5), consumer("F", 10.5)],
++                           [line("L1", "P", "A", 4.0, 3.0), line("L4", "A", "TP", 0.3, 0.2),
++                            line("L2", "TS", "E", 0.2, 0.15), line("L3", "E", "F", 0.1, 0.1)],
++                           [automatic_transformer(20.0, 10.5)]),
++                   demand({"A": [(-4.0, 0.1), (-1.2, -0.3), (-12.0, 0.0)],
++                           "E": [(0.5, 0.1), (0.5, 0.1), (0.5, 0.1)],
++                           "F": [(0.7, 0.2), (0.7, 0.2), (0.7, 0.2)]}, periods=3))
++    return out
++
++
++def run(net):
++    pp.runpp(net, calculate_voltage_angles=True, tolerance_mva=1e-11, max_iteration=100)
++
++
++def plain_net(nw, dm, period, nodes=None, source=None):
++    """A pandapower net of the nodes (default all) at one voltage level, fed at source (default the provider)"""
++    nodes = nodes if nodes is not None else [n["id"] for n in nw["nodes"]]
++    by_id = {n["id"]: n for n in nw["nodes"]}
++    if source is None:
++        (source,) = [n for n in nodes if by_id[n]["type"] == "provider"]
++        vn = by_id[source]["v_gen"]
++    else:
++        source, vn = source
++    net = pp.create_empty_network(sn_mva=1.0)
++    idx = {n: pp.create_bus(net, vn_kv=vn, name=n) for n in nodes}
++    pp.create_ext_grid(net, idx[source], vm_pu=1.0)
++    for l in nw["lines"]:
++        if l["source"] in idx and l["target"] in idx:
++            pp.create_line_from_parameters(net, idx[l["source"]], idx[l["target"]], length_km=1.0,
++                                           r_ohm_per_km=l["r"], x_ohm_per_km=l["x"], c_nf_per_km=0.0,
++                                           max_i_ka=1.0, name=l["id"])
++    k = [p["id"] for p in dm["periods"]].index(period)
++    for ld in dm["loads"]:
++        if ld["node_id"] in idx:
++            pp.create_load(net, idx[ld["node_id"]], p_mw=ld["p_loads"][k], q_mvar=ld["q_loads"][k])
++    return net, idx, vn
++
++
++def results(net, idx, vn):
++    return {"line_loss_w": float(net.res_line.pl_mw.sum() * 1e6), "transformer_loss_w": 0.0,
++            "generator_p_w": float(net.res_ext_grid.p_mw.sum() * 1e6), "generator_q_var": float(net.res_ext_grid.q_mvar.sum() * 1e6),
++            "voltages_v": {n: float(net.res_bus.vm_pu[b] * vn * 1e3) for n, b in idx.items()}}
++
++
++def result_plain(nw, dm, period):
++    net, idx, vn = plain_net(nw, dm, period)
++    run(net)
++    return results(net, idx, vn)
++
++
++def result_fixed_transformer(nw, dm, period):
++    """Case iv, with the secondary side referred to the primary."""
++    (t,) = nw["transformers"]
++    (mode,) = t["modes"]
++    ratio, pf = mode["ratio"], mode["power_factor"]
++    prim, sec = mode["source"], mode["target"]
++    sec_side = {sec} | {l["target"] for l in nw["lines"] if l["source"] == sec}
++    k = [p["id"] for p in dm["periods"]].index(period)
++    vn = V
++    net = pp.create_empty_network(sn_mva=1.0)
++    idx = {}
++    for n in nw["nodes"]:
++        if n["id"] == sec:
++            continue
++        idx[n["id"]] = pp.create_bus(net, vn_kv=vn, name=n["id"])
++    idx[sec] = idx[prim]
++    pp.create_ext_grid(net, idx["P"], vm_pu=1.0)
++    for l in nw["lines"]:
++        scale = ratio ** 2 if l["source"] in sec_side else 1.0
++        pp.create_line_from_parameters(net, idx[l["source"]], idx[l["target"]], length_km=1.0,
++                                       r_ohm_per_km=l["r"] * scale, x_ohm_per_km=l["x"] * scale, c_nf_per_km=0.0,
++                                       max_i_ka=1.0, name=l["id"])
++    for ld in dm["loads"]:
++        pp.create_load(net, idx[ld["node_id"]], p_mw=ld["p_loads"][k], q_mvar=ld["q_loads"][k])
++    loss_load = pp.create_load(net, idx[prim], p_mw=0.0, q_mvar=0.0, name="transformer loss")
++    sec_lines = [i for i in net.line.index if nw["lines"][i]["source"] == sec]
++    loss = 0j
++    for _ in range(200):
++        run(net)
++        s_sec = complex(net.res_line.p_from_mw[sec_lines].sum(), net.res_line.q_from_mvar[sec_lines].sum())
++        new = s_sec * (1 / pf - 1) if s_sec.real >= 0 else -s_sec * (1 - pf)
++        if abs(new - loss) < 1e-15:
++            break
++        loss = new
++        net.load.loc[loss_load, "p_mw"] = loss.real
++        net.load.loc[loss_load, "q_mvar"] = loss.imag
++    run(net)
++    volt = {}
++    for n in nw["nodes"]:
++        v = float(net.res_bus.vm_pu[idx[n["id"]]] * vn * 1e3)
++        volt[n["id"]] = v / ratio if n["id"] in sec_side else v
++    return {"line_loss_w": float(net.res_line.pl_mw.sum() * 1e6), "transformer_loss_w": float(loss.real * 1e6),
++            "generator_p_w": float(net.res_ext_grid.p_mw.sum() * 1e6), "generator_q_var": float(net.res_ext_grid.q_mvar.sum() * 1e6),
++            "voltages_v": volt}
++
++
++def result_automatic_transformer(nw, dm, period):
++    """Cases vii and viii. The output side is solved first, fed by an ideal source at the output node."""
++    (t,) = nw["transformers"]
++    (mode,) = t["modes"]
++    pf = mode["power_factor"]
++    prim, sec = mode["source"], mode["target"]
++    v_out = {c["node_id"]: c["end_voltage"] for c in t["connections"]}[sec]
++
++    sec_side = {sec}
++    while True:
++        more = {l["target"] for l in nw["lines"] if l["source"] in sec_side} - sec_side
++        if not more:
++            break
++        sec_side |= more
++    prim_side = [n["id"] for n in nw["nodes"] if n["id"] not in sec_side]
++
++    net_s, idx_s, vn_s = plain_net(nw, dm, period, nodes=[n["id"] for n in nw["nodes"] if n["id"] in sec_side], source=(sec, v_out))
++    run(net_s)
++    s_out = complex(net_s.res_ext_grid.p_mw.sum(), net_s.res_ext_grid.q_mvar.sum())
++    s_in = s_out / pf if s_out.real >= 0 else s_out * pf
++    loss = (1 - pf) * max(s_in.real, -s_out.real)
++
++    net_p, idx_p, vn_p = plain_net(nw, dm, period, nodes=prim_side)
++    pp.create_load(net_p, idx_p[prim], p_mw=s_in.real, q_mvar=s_in.imag, name="transformer")
++    run(net_p)
++
++    res = results(net_p, idx_p, vn_p)
++    res_s = results(net_s, idx_s, vn_s)
++    res["line_loss_w"] += res_s["line_loss_w"]
++    res["transformer_loss_w"] = float(loss * 1e6)
++    res["voltages_v"].update(res_s["voltages_v"])
++    res["transformer_output_p_w"] = float(s_out.real * 1e6)
++    return res
++
++
++def result(nw, dm, period):
++    if not nw.get("transformers"):
++        return result_plain(nw, dm, period)
++    (t,) = nw["transformers"]
++    if t["modes"][0]["operation"] == "automatic":
++        return result_automatic_transformer(nw, dm, period)
++    return result_fixed_transformer(nw, dm, period)
++
++
++def main(outdir):
++    os.makedirs(outdir, exist_ok=True)
++    expected = {"source": "make_negload_cases.py, pandapower " + pp.__version__, "cases": {}}
++    for name, (nw, dm) in cases().items():
++        json.dump(nw, open(os.path.join(outdir, f"negload_{name}_network.json"), "w"), indent=1)
++        json.dump(dm, open(os.path.join(outdir, f"negload_{name}_demand.json"), "w"), indent=1)
++        res = {}
++        for p in dm["periods"]:
++            res[p["id"]] = r = result(nw, dm, p["id"])
++            print(f"{name} {p['id']}: line loss {r['line_loss_w']:.6f} W, trafo loss {r['transformer_loss_w']:.6f} W, "
++                  f"gen {r['generator_p_w']:.6f} W {r['generator_q_var']:.6f} var, "
++                  f"V {min(r['voltages_v'].values()):.3f}..{max(r['voltages_v'].values()):.3f} V"
++                  + (f", transformer output {r['transformer_output_p_w']:.3f} W" if "transformer_output_p_w" in r else ""))
++        expected["cases"][name] = res
++    json.dump(expected, open(os.path.join(outdir, "negload_expected.json"), "w"), indent=1)
++
++
++if __name__ == "__main__":
++    main(sys.argv[1])
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_expected.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_expected.json
+new file mode 100644
+index 0000000..b2fdd53
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_expected.json
+@@ -0,0 +1,212 @@
++{
++ "source": "make_negload_cases.py, pandapower 3.5.6",
++ "cases": {
++  "i": {
++   "p0": {
++    "line_loss_w": 4176.971774245863,
++    "transformer_loss_w": 0.0,
++    "generator_p_w": 1604176.971774109,
++    "generator_q_var": 753058.2319684527,
++    "voltages_v": {
++     "P": 20000.0,
++     "A": 19956.622617158588,
++     "B": 19940.4243496079,
++     "C": 19923.860783055607
++    }
++   }
++  },
++  "ii": {
++   "p0": {
++    "line_loss_w": 7360.375464688318,
++    "transformer_loss_w": 0.0,
++    "generator_p_w": 607360.3754647365,
++    "generator_q_var": 905094.0139983937,
++    "voltages_v": {
++     "P": 20000.0,
++     "A": 19974.27840604897,
++     "B": 20022.19960988556,
++     "C": 19933.639674420625,
++     "D": 19936.89926500412
++    }
++   }
++  },
++  "iii": {
++   "p0": {
++    "line_loss_w": 20198.07216295577,
++    "transformer_loss_w": 0.0,
++    "generator_p_w": -2479801.9278371157,
++    "generator_q_var": 414441.3469086317,
++    "voltages_v": {
++     "P": 20000.0,
++     "A": 20058.460995512705,
++     "B": 20108.730126556857,
++     "C": 20145.943149330164,
++     "D": 19977.974843632102
++    }
++   }
++  },
++  "iv": {
++   "p0": {
++    "line_loss_w": 5994.522891371145,
++    "transformer_loss_w": 23908.295707202513,
++    "generator_p_w": -1170097.1814013883,
++    "generator_q_var": 200451.58356970205,
++    "voltages_v": {
++     "P": 20000.0,
++     "TP": 20020.40677939977,
++     "TS": 10010.203389699886,
++     "E": 10038.564152050569,
++     "F": 10006.205670880381
++    }
++   },
++   "p1": {
++    "line_loss_w": 1333.1519634751098,
++    "transformer_loss_w": 16339.234510412894,
++    "generator_p_w": 817672.3864738733,
++    "generator_q_var": 205116.60489722772,
++    "voltages_v": {
++     "P": 20000.0,
++     "TP": 19980.571470580573,
++     "TS": 9990.285735290287,
++     "E": 9978.759736571994,
++     "F": 9986.280039021118
++    }
++   }
++  },
++  "v": {
++   "p0": {
++    "line_loss_w": 1362.5000000005994,
++    "transformer_loss_w": 0.0,
++    "generator_p_w": 0.0,
++    "generator_q_var": 0.0,
++    "voltages_v": {
++     "P": 20000.0,
++     "A": 20000.0,
++     "B": 20031.003900204316
++    }
++   }
++  },
++  "vi": {
++   "p0": {
++    "line_loss_w": 1358.2995733097373,
++    "transformer_loss_w": 0.0,
++    "generator_p_w": 1358.2995734395809,
++    "generator_q_var": 1086.6393561173027,
++    "voltages_v": {
++     "P": 20000.0,
++     "A": 19999.968759113017,
++     "B": 20030.917017493426
++    }
++   }
++  },
++  "vii": {
++   "p0": {
++    "line_loss_w": 23696.47010766596,
++    "transformer_loss_w": 53732.83404060435,
++    "generator_p_w": -2222570.695851914,
++    "generator_q_var": 411158.24420649005,
++    "voltages_v": {
++     "P": 20000.0,
++     "A": 20038.3271421271,
++     "TP": 20074.623229077268,
++     "TS": 10500.0,
++     "E": 10546.837946555212,
++     "F": 10543.043805188765
++    },
++    "transformer_output_p_w": -2686641.702030215
++   },
++   "p1": {
++    "line_loss_w": 4177.387362040069,
++    "transformer_loss_w": 54.359097827254715,
++    "generator_p_w": 404231.7464599137,
++    "generator_q_var": 919839.8708062996,
++    "voltages_v": {
++     "P": 20000.0,
++     "A": 19978.121573943863,
++     "TP": 19969.877158046962,
++     "TS": 10500.0,
++     "E": 10488.497892735008,
++     "F": 10471.30788906676
++    },
++    "transformer_output_p_w": 2663.595793535478
++   },
++   "p2": {
++    "line_loss_w": 4064.4336354029583,
++    "transformer_loss_w": 346.719603151087,
++    "generator_p_w": 384411.1532383749,
++    "generator_q_var": 887336.0095263934,
++    "voltages_v": {
++     "P": 20000.0,
++     "A": 19979.005328904615,
++     "TP": 19971.38242786284,
++     "TS": 10500.0,
++     "E": 10488.879251649076,
++     "F": 10471.689875049919
++    },
++    "transformer_output_p_w": -17335.98015755433
++   },
++   "p3": {
++    "line_loss_w": 3446.5307767233,
++    "transformer_loss_w": 16353.658093896234,
++    "generator_p_w": 1219800.1888705222,
++    "generator_q_var": 306665.5012368642,
++    "voltages_v": {
++     "P": 20000.0,
++     "A": 19971.007717959692,
++     "TP": 19956.65950736843,
++     "TS": 10500.0,
++     "E": 10481.867644443573,
++     "F": 10478.04996642791
++    },
++    "transformer_output_p_w": 801329.2466009147
++   }
++  },
++  "viii": {
++   "p0": {
++    "line_loss_w": 79287.02796197252,
++    "transformer_loss_w": 24556.66608035961,
++    "generator_p_w": -2696156.3059576578,
++    "generator_q_var": 465665.568299336,
++    "voltages_v": {
++     "P": 20000.0,
++     "A": 20475.42767540751,
++     "TP": 20454.399014179435,
++     "TS": 10500.0,
++     "E": 10472.764128506182,
++     "F": 10464.162254405093
++    },
++    "transformer_output_p_w": 1203276.6379376198
++   },
++   "p1": {
++    "line_loss_w": 4491.635825478748,
++    "transformer_loss_w": 24556.66608035961,
++    "generator_p_w": 29048.301905724828,
++    "generator_q_var": 9564.333569024086,
++    "voltages_v": {
++     "P": 20000.0,
++     "A": 19992.75583901229,
++     "TP": 19971.218345096408,
++     "TS": 10500.0,
++     "E": 10472.764128506182,
++     "F": 10464.162254405093
++    },
++    "transformer_output_p_w": 1203276.6379376198
++   },
++   "p2": {
++    "line_loss_w": 975452.4738808644,
++    "transformer_loss_w": 24556.66608035961,
++    "generator_p_w": -9799990.860038945,
++    "generator_q_var": 1037801.4901972534,
++    "voltages_v": {
++     "P": 20000.0,
++     "A": 21868.76588284069,
++     "TP": 21849.07969077195,
++     "TS": 10500.0,
++     "E": 10472.764128506182,
++     "F": 10464.162254405093
++    },
++    "transformer_output_p_w": 1203276.6379376198
++   }
++  }
++ }
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_i_demand.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_i_demand.json
+new file mode 100644
+index 0000000..2b96741
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_i_demand.json
+@@ -0,0 +1,39 @@
++{
++ "@schema_version": 1,
++ "periods": [
++  {
++   "id": "p0",
++   "start_time": "2026-01-01T00:00:00Z",
++   "end_time": "2026-01-01T01:00:00Z"
++  }
++ ],
++ "loads": [
++  {
++   "node_id": "A",
++   "p_loads": [
++    1.2
++   ],
++   "q_loads": [
++    0.4
++   ]
++  },
++  {
++   "node_id": "B",
++   "p_loads": [
++    -0.5
++   ],
++   "q_loads": [
++    0.05
++   ]
++  },
++  {
++   "node_id": "C",
++   "p_loads": [
++    0.9
++   ],
++   "q_loads": [
++    0.3
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_i_network.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_i_network.json
+new file mode 100644
+index 0000000..5db30e8
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_i_network.json
+@@ -0,0 +1,59 @@
++{
++ "@schema_version": 1,
++ "name": "negload i: exporter, trunk forward",
++ "nodes": [
++  {
++   "id": "P",
++   "type": "provider",
++   "v_gen": 20.0,
++   "p_gen_max": 10.0,
++   "p_gen_min": 0.0,
++   "q_gen_max": 10.0,
++   "q_gen_min": -10.0
++  },
++  {
++   "id": "A",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "B",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "C",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  }
++ ],
++ "lines": [
++  {
++   "id": "L1",
++   "source": "P",
++   "target": "A",
++   "r": 0.4,
++   "x": 0.3,
++   "imax": 1000.0
++  },
++  {
++   "id": "L2",
++   "source": "A",
++   "target": "B",
++   "r": 0.5,
++   "x": 0.35,
++   "imax": 1000.0
++  },
++  {
++   "id": "L3",
++   "source": "B",
++   "target": "C",
++   "r": 0.3,
++   "x": 0.2,
++   "imax": 1000.0
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_ii_demand.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_ii_demand.json
+new file mode 100644
+index 0000000..a1e409c
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_ii_demand.json
+@@ -0,0 +1,48 @@
++{
++ "@schema_version": 1,
++ "periods": [
++  {
++   "id": "p0",
++   "start_time": "2026-01-01T00:00:00Z",
++   "end_time": "2026-01-01T01:00:00Z"
++  }
++ ],
++ "loads": [
++  {
++   "node_id": "A",
++   "p_loads": [
++    1.0
++   ],
++   "q_loads": [
++    0.3
++   ]
++  },
++  {
++   "node_id": "B",
++   "p_loads": [
++    -1.6
++   ],
++   "q_loads": [
++    0.0
++   ]
++  },
++  {
++   "node_id": "C",
++   "p_loads": [
++    1.5
++   ],
++   "q_loads": [
++    0.5
++   ]
++  },
++  {
++   "node_id": "D",
++   "p_loads": [
++    -0.3
++   ],
++   "q_loads": [
++    0.1
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_ii_network.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_ii_network.json
+new file mode 100644
+index 0000000..72110e7
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_ii_network.json
+@@ -0,0 +1,73 @@
++{
++ "@schema_version": 1,
++ "name": "negload ii: reverse flow on branches",
++ "nodes": [
++  {
++   "id": "P",
++   "type": "provider",
++   "v_gen": 20.0,
++   "p_gen_max": 10.0,
++   "p_gen_min": 0.0,
++   "q_gen_max": 10.0,
++   "q_gen_min": -10.0
++  },
++  {
++   "id": "A",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "B",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "C",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "D",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  }
++ ],
++ "lines": [
++  {
++   "id": "L1",
++   "source": "P",
++   "target": "A",
++   "r": 0.4,
++   "x": 0.3,
++   "imax": 1000.0
++  },
++  {
++   "id": "L2",
++   "source": "A",
++   "target": "B",
++   "r": 0.6,
++   "x": 0.4,
++   "imax": 1000.0
++  },
++  {
++   "id": "L3",
++   "source": "A",
++   "target": "C",
++   "r": 0.5,
++   "x": 0.35,
++   "imax": 1000.0
++  },
++  {
++   "id": "L4",
++   "source": "C",
++   "target": "D",
++   "r": 0.3,
++   "x": 0.25,
++   "imax": 1000.0
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_iii_demand.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_iii_demand.json
+new file mode 100644
+index 0000000..18c3551
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_iii_demand.json
+@@ -0,0 +1,48 @@
++{
++ "@schema_version": 1,
++ "periods": [
++  {
++   "id": "p0",
++   "start_time": "2026-01-01T00:00:00Z",
++   "end_time": "2026-01-01T01:00:00Z"
++  }
++ ],
++ "loads": [
++  {
++   "node_id": "A",
++   "p_loads": [
++    -1.0
++   ],
++   "q_loads": [
++    0.1
++   ]
++  },
++  {
++   "node_id": "B",
++   "p_loads": [
++    0.4
++   ],
++   "q_loads": [
++    0.1
++   ]
++  },
++  {
++   "node_id": "C",
++   "p_loads": [
++    -2.5
++   ],
++   "q_loads": [
++    0.0
++   ]
++  },
++  {
++   "node_id": "D",
++   "p_loads": [
++    0.6
++   ],
++   "q_loads": [
++    0.2
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_iii_network.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_iii_network.json
+new file mode 100644
+index 0000000..5395573
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_iii_network.json
+@@ -0,0 +1,73 @@
++{
++ "@schema_version": 1,
++ "name": "negload iii: feeder exports to the provider",
++ "nodes": [
++  {
++   "id": "P",
++   "type": "provider",
++   "v_gen": 20.0,
++   "p_gen_max": 10.0,
++   "p_gen_min": 0.0,
++   "q_gen_max": 10.0,
++   "q_gen_min": -10.0
++  },
++  {
++   "id": "A",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "B",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "C",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "D",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  }
++ ],
++ "lines": [
++  {
++   "id": "L1",
++   "source": "P",
++   "target": "A",
++   "r": 0.4,
++   "x": 0.3,
++   "imax": 1000.0
++  },
++  {
++   "id": "L2",
++   "source": "A",
++   "target": "B",
++   "r": 0.5,
++   "x": 0.35,
++   "imax": 1000.0
++  },
++  {
++   "id": "L3",
++   "source": "B",
++   "target": "C",
++   "r": 0.3,
++   "x": 0.2,
++   "imax": 1000.0
++  },
++  {
++   "id": "L4",
++   "source": "P",
++   "target": "D",
++   "r": 0.6,
++   "x": 0.4,
++   "imax": 1000.0
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_iv_demand.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_iv_demand.json
+new file mode 100644
+index 0000000..d44aaad
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_iv_demand.json
+@@ -0,0 +1,39 @@
++{
++ "@schema_version": 1,
++ "periods": [
++  {
++   "id": "p0",
++   "start_time": "2026-01-01T00:00:00Z",
++   "end_time": "2026-01-01T01:00:00Z"
++  },
++  {
++   "id": "p1",
++   "start_time": "2026-01-01T01:00:00Z",
++   "end_time": "2026-01-01T02:00:00Z"
++  }
++ ],
++ "loads": [
++  {
++   "node_id": "E",
++   "p_loads": [
++    -1.5,
++    0.5
++   ],
++   "q_loads": [
++    0.1,
++    0.1
++   ]
++  },
++  {
++   "node_id": "F",
++   "p_loads": [
++    0.3,
++    0.3
++   ],
++   "q_loads": [
++    0.1,
++    0.1
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_iv_network.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_iv_network.json
+new file mode 100644
+index 0000000..d74f4c9
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_iv_network.json
+@@ -0,0 +1,89 @@
++{
++ "@schema_version": 1,
++ "name": "negload iv: exporter behind a transformer",
++ "nodes": [
++  {
++   "id": "P",
++   "type": "provider",
++   "v_gen": 20.0,
++   "p_gen_max": 10.0,
++   "p_gen_min": 0.0,
++   "q_gen_max": 10.0,
++   "q_gen_min": -10.0
++  },
++  {
++   "id": "TP",
++   "type": "transition",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "TS",
++   "type": "transition",
++   "v_min": 9.0,
++   "v_max": 11.0
++  },
++  {
++   "id": "E",
++   "type": "consumer",
++   "v_min": 9.0,
++   "v_max": 11.0
++  },
++  {
++   "id": "F",
++   "type": "consumer",
++   "v_min": 9.0,
++   "v_max": 11.0
++  }
++ ],
++ "lines": [
++  {
++   "id": "L1",
++   "source": "P",
++   "target": "TP",
++   "r": 0.4,
++   "x": 0.3,
++   "imax": 1000.0
++  },
++  {
++   "id": "L2",
++   "source": "TS",
++   "target": "E",
++   "r": 0.2,
++   "x": 0.15,
++   "imax": 1000.0
++  },
++  {
++   "id": "L3",
++   "source": "TS",
++   "target": "F",
++   "r": 0.1,
++   "x": 0.1,
++   "imax": 1000.0
++  }
++ ],
++ "transformers": [
++  {
++   "id": "T",
++   "connections": [
++    {
++     "node_id": "TP",
++     "end_voltage": 20.0
++    },
++    {
++     "node_id": "TS",
++     "end_voltage": 10.0
++    }
++   ],
++   "modes": [
++    {
++     "source": "TP",
++     "target": "TS",
++     "operation": "fixed_ratio",
++     "ratio": 2.0,
++     "power_factor": 0.98
++    }
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_v_demand.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_v_demand.json
+new file mode 100644
+index 0000000..82fcc98
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_v_demand.json
+@@ -0,0 +1,30 @@
++{
++ "@schema_version": 1,
++ "periods": [
++  {
++   "id": "p0",
++   "start_time": "2026-01-01T00:00:00Z",
++   "end_time": "2026-01-01T01:00:00Z"
++  }
++ ],
++ "loads": [
++  {
++   "node_id": "A",
++   "p_loads": [
++    1.0
++   ],
++   "q_loads": [
++    0.3
++   ]
++  },
++  {
++   "node_id": "B",
++   "p_loads": [
++    -1.0013625
++   ],
++   "q_loads": [
++    -0.30109
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_v_network.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_v_network.json
+new file mode 100644
+index 0000000..d7c0505
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_v_network.json
+@@ -0,0 +1,45 @@
++{
++ "@schema_version": 1,
++ "name": "negload v: export balances load",
++ "nodes": [
++  {
++   "id": "P",
++   "type": "provider",
++   "v_gen": 20.0,
++   "p_gen_max": 10.0,
++   "p_gen_min": 0.0,
++   "q_gen_max": 10.0,
++   "q_gen_min": -10.0
++  },
++  {
++   "id": "A",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "B",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  }
++ ],
++ "lines": [
++  {
++   "id": "L1",
++   "source": "P",
++   "target": "A",
++   "r": 0.3,
++   "x": 0.2,
++   "imax": 1000.0
++  },
++  {
++   "id": "L2",
++   "source": "A",
++   "target": "B",
++   "r": 0.5,
++   "x": 0.4,
++   "imax": 1000.0
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_vi_demand.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_vi_demand.json
+new file mode 100644
+index 0000000..5dcca35
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_vi_demand.json
+@@ -0,0 +1,30 @@
++{
++ "@schema_version": 1,
++ "periods": [
++  {
++   "id": "p0",
++   "start_time": "2026-01-01T00:00:00Z",
++   "end_time": "2026-01-01T01:00:00Z"
++  }
++ ],
++ "loads": [
++  {
++   "node_id": "A",
++   "p_loads": [
++    1.0
++   ],
++   "q_loads": [
++    0.3
++   ]
++  },
++  {
++   "node_id": "B",
++   "p_loads": [
++    -1.0
++   ],
++   "q_loads": [
++    -0.3
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_vi_network.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_vi_network.json
+new file mode 100644
+index 0000000..9dd49f1
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_vi_network.json
+@@ -0,0 +1,45 @@
++{
++ "@schema_version": 1,
++ "name": "negload vi: demands sum to zero",
++ "nodes": [
++  {
++   "id": "P",
++   "type": "provider",
++   "v_gen": 20.0,
++   "p_gen_max": 10.0,
++   "p_gen_min": 0.0,
++   "q_gen_max": 10.0,
++   "q_gen_min": -10.0
++  },
++  {
++   "id": "A",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "B",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  }
++ ],
++ "lines": [
++  {
++   "id": "L1",
++   "source": "P",
++   "target": "A",
++   "r": 0.3,
++   "x": 0.2,
++   "imax": 1000.0
++  },
++  {
++   "id": "L2",
++   "source": "A",
++   "target": "B",
++   "r": 0.5,
++   "x": 0.4,
++   "imax": 1000.0
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_vii_demand.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_vii_demand.json
+new file mode 100644
+index 0000000..5f9b664
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_vii_demand.json
+@@ -0,0 +1,72 @@
++{
++ "@schema_version": 1,
++ "periods": [
++  {
++   "id": "p0",
++   "start_time": "2026-01-01T00:00:00Z",
++   "end_time": "2026-01-01T01:00:00Z"
++  },
++  {
++   "id": "p1",
++   "start_time": "2026-01-01T01:00:00Z",
++   "end_time": "2026-01-01T02:00:00Z"
++  },
++  {
++   "id": "p2",
++   "start_time": "2026-01-01T02:00:00Z",
++   "end_time": "2026-01-01T03:00:00Z"
++  },
++  {
++   "id": "p3",
++   "start_time": "2026-01-01T03:00:00Z",
++   "end_time": "2026-01-01T04:00:00Z"
++  }
++ ],
++ "loads": [
++  {
++   "node_id": "A",
++   "p_loads": [
++    0.4,
++    0.4,
++    0.4,
++    0.4
++   ],
++   "q_loads": [
++    0.1,
++    0.1,
++    0.1,
++    0.1
++   ]
++  },
++  {
++   "node_id": "E",
++   "p_loads": [
++    -3.0,
++    -1.0,
++    -1.02,
++    0.5
++   ],
++   "q_loads": [
++    0.2,
++    0.0,
++    0.0,
++    0.1
++   ]
++  },
++  {
++   "node_id": "F",
++   "p_loads": [
++    0.3,
++    1.0,
++    1.0,
++    0.3
++   ],
++   "q_loads": [
++    0.1,
++    0.8,
++    0.8,
++    0.1
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_vii_network.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_vii_network.json
+new file mode 100644
+index 0000000..d72e1bc
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_vii_network.json
+@@ -0,0 +1,102 @@
++{
++ "@schema_version": 1,
++ "name": "negload vii: exporters downstream of an automatic transformer",
++ "nodes": [
++  {
++   "id": "P",
++   "type": "provider",
++   "v_gen": 20.0,
++   "p_gen_max": 10.0,
++   "p_gen_min": 0.0,
++   "q_gen_max": 10.0,
++   "q_gen_min": -10.0
++  },
++  {
++   "id": "A",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "TP",
++   "type": "transition",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "TS",
++   "type": "transition",
++   "v_min": 9.450000000000001,
++   "v_max": 11.55
++  },
++  {
++   "id": "E",
++   "type": "consumer",
++   "v_min": 9.450000000000001,
++   "v_max": 11.55
++  },
++  {
++   "id": "F",
++   "type": "consumer",
++   "v_min": 9.450000000000001,
++   "v_max": 11.55
++  }
++ ],
++ "lines": [
++  {
++   "id": "L1",
++   "source": "P",
++   "target": "A",
++   "r": 0.4,
++   "x": 0.3,
++   "imax": 1000.0
++  },
++  {
++   "id": "L4",
++   "source": "A",
++   "target": "TP",
++   "r": 0.3,
++   "x": 0.2,
++   "imax": 1000.0
++  },
++  {
++   "id": "L2",
++   "source": "TS",
++   "target": "E",
++   "r": 0.2,
++   "x": 0.15,
++   "imax": 1000.0
++  },
++  {
++   "id": "L3",
++   "source": "E",
++   "target": "F",
++   "r": 0.1,
++   "x": 0.1,
++   "imax": 1000.0
++  }
++ ],
++ "transformers": [
++  {
++   "id": "T",
++   "connections": [
++    {
++     "node_id": "TP",
++     "end_voltage": 20.0
++    },
++    {
++     "node_id": "TS",
++     "end_voltage": 10.5
++    }
++   ],
++   "modes": [
++    {
++     "source": "TP",
++     "target": "TS",
++     "operation": "automatic",
++     "power_factor": 0.98
++    }
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_viii_demand.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_viii_demand.json
+new file mode 100644
+index 0000000..aec0723
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_viii_demand.json
+@@ -0,0 +1,61 @@
++{
++ "@schema_version": 1,
++ "periods": [
++  {
++   "id": "p0",
++   "start_time": "2026-01-01T00:00:00Z",
++   "end_time": "2026-01-01T01:00:00Z"
++  },
++  {
++   "id": "p1",
++   "start_time": "2026-01-01T01:00:00Z",
++   "end_time": "2026-01-01T02:00:00Z"
++  },
++  {
++   "id": "p2",
++   "start_time": "2026-01-01T02:00:00Z",
++   "end_time": "2026-01-01T03:00:00Z"
++  }
++ ],
++ "loads": [
++  {
++   "node_id": "A",
++   "p_loads": [
++    -4.0,
++    -1.2,
++    -12.0
++   ],
++   "q_loads": [
++    0.1,
++    -0.3,
++    0.0
++   ]
++  },
++  {
++   "node_id": "E",
++   "p_loads": [
++    0.5,
++    0.5,
++    0.5
++   ],
++   "q_loads": [
++    0.1,
++    0.1,
++    0.1
++   ]
++  },
++  {
++   "node_id": "F",
++   "p_loads": [
++    0.7,
++    0.7,
++    0.7
++   ],
++   "q_loads": [
++    0.2,
++    0.2,
++    0.2
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Data/NegativeLoad/negload_viii_network.json b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_viii_network.json
+new file mode 100644
+index 0000000..31168fd
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Data/NegativeLoad/negload_viii_network.json
+@@ -0,0 +1,102 @@
++{
++ "@schema_version": 1,
++ "name": "negload viii: exporter upstream of an automatic transformer",
++ "nodes": [
++  {
++   "id": "P",
++   "type": "provider",
++   "v_gen": 20.0,
++   "p_gen_max": 10.0,
++   "p_gen_min": 0.0,
++   "q_gen_max": 10.0,
++   "q_gen_min": -10.0
++  },
++  {
++   "id": "A",
++   "type": "consumer",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "TP",
++   "type": "transition",
++   "v_min": 18.0,
++   "v_max": 22.0
++  },
++  {
++   "id": "TS",
++   "type": "transition",
++   "v_min": 9.450000000000001,
++   "v_max": 11.55
++  },
++  {
++   "id": "E",
++   "type": "consumer",
++   "v_min": 9.450000000000001,
++   "v_max": 11.55
++  },
++  {
++   "id": "F",
++   "type": "consumer",
++   "v_min": 9.450000000000001,
++   "v_max": 11.55
++  }
++ ],
++ "lines": [
++  {
++   "id": "L1",
++   "source": "P",
++   "target": "A",
++   "r": 4.0,
++   "x": 3.0,
++   "imax": 1000.0
++  },
++  {
++   "id": "L4",
++   "source": "A",
++   "target": "TP",
++   "r": 0.3,
++   "x": 0.2,
++   "imax": 1000.0
++  },
++  {
++   "id": "L2",
++   "source": "TS",
++   "target": "E",
++   "r": 0.2,
++   "x": 0.15,
++   "imax": 1000.0
++  },
++  {
++   "id": "L3",
++   "source": "E",
++   "target": "F",
++   "r": 0.1,
++   "x": 0.1,
++   "imax": 1000.0
++  }
++ ],
++ "transformers": [
++  {
++   "id": "T",
++   "connections": [
++    {
++     "node_id": "TP",
++     "end_voltage": 20.0
++    },
++    {
++     "node_id": "TS",
++     "end_voltage": 10.5
++    }
++   ],
++   "modes": [
++    {
++     "source": "TP",
++     "target": "TS",
++     "operation": "automatic",
++     "power_factor": 0.98
++    }
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+index ced51c3..b037d9a 100644
+--- a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+@@ -42,5 +42,115 @@ namespace Sintef.Pgo.Core.Test
+ 		}
+ 
+ 		#endregion
++
++		#region Iterated DistFlow against pandapower
++
++		/// <summary>
++		/// Iterated DistFlow reproduces pandapower's AC power flow when some consumers export.
++		/// Case i: one exporter, the trunk still flows forward.
++		/// Case ii: reverse flow on two branches.
++		/// Case iii: a whole feeder exports through the provider.
++		/// </summary>
++		[DataTestMethod]
++		[DataRow("i")]
++		[DataRow("ii")]
++		[DataRow("iii")]
++		public void IteratedDistFlowMatchesPandapower(string caseName)
++		{
++			AssertIteratedDistFlowMatchesPandapower(caseName);
++		}
++
++		/// <summary>
++		/// Computes the iterated DistFlow for each period of the named case, and checks the
++		/// flow status, line and transformer losses, generator power and voltages against
++		/// pandapower's results in Data/NegativeLoad/negload_expected.json.
++		/// </summary>
++		internal static List<IPowerFlow> AssertIteratedDistFlowMatchesPandapower(string caseName)
++		{
++			var (network, periodData) = ReadCase(caseName);
++			var expected = ExpectedResults()["cases"][caseName];
++			var provider = new IteratedDistFlowProvider(IteratedDistFlowProvider.DefaultOptions);
++			var flows = new List<IPowerFlow>();
++
++			foreach (var data in periodData)
++			{
++				var exp = expected[data.Period.Id];
++				string where = $"case {caseName}, period {data.Period.Id}";
++
++				var configuration = new NetworkConfiguration(network, new SwitchSettings(network));
++				var flow = provider.ComputeFlow(new FlowProblem(configuration, data.Demands));
++				flows.Add(flow);
++				Console.WriteLine($"{where}: {flow.Status} ({flow.StatusDetails}), generation {flow.PowerInjection(network.Providers.Single())}");
++
++				Assert.AreEqual(FlowStatus.Exact, flow.Status, $"{where}: {flow.StatusDetails}");
++				Assert.AreEqual(
++					"NoCurrent: ok; Current: ok; PowerLoss: ok; LineBalance: ok; NodeBalance: ok; " +
++					"PowerLossTransformer: ok; Transformer voltage: ok; TransformerLineBalance: ok",
++					flow.FlowConsistencyReportWithTransformers(), where);
++
++				double lineLoss = network.Lines.Where(l => !l.IsTransformerConnection).Sum(l => flow.PowerLoss(l));
++				double transformerLoss = network.Lines.Where(l => l.IsTransformerConnection).Sum(l => flow.PowerLoss(l));
++				AssertRelative((double)exp["line_loss_w"], lineLoss, 1e-7, $"{where}: line loss");
++				Assert.AreEqual((double)exp["transformer_loss_w"], transformerLoss, 1e-7 * Math.Abs((double)exp["transformer_loss_w"]) + 1e-4,
++					$"{where}: transformer loss");
++
++				var generation = flow.PowerInjection(network.Providers.Single());
++				Assert.AreEqual((double)exp["generator_p_w"], generation.Real, 1e-3, $"{where}: generator P");
++				Assert.AreEqual((double)exp["generator_q_var"], generation.Imaginary, 1e-3, $"{where}: generator Q");
++
++				foreach (var bus in network.Buses.Where(b => !b.IsTransformer))
++				{
++					double expectedVoltage = (double)exp["voltages_v"][bus.Name];
++					AssertRelative(expectedVoltage, flow.Voltage(bus).Magnitude, 1e-9, $"{where}: voltage at {bus.Name}");
++				}
++			}
++
++			return flows;
++		}
++
++		#endregion
++
++		#region Utilities
++
++		/// <summary>
++		/// Asserts that <paramref name="actual"/> equals <paramref name="expected"/> within the given relative tolerance
++		/// </summary>
++		internal static void AssertRelative(double expected, double actual, double relativeTolerance, string message)
++		{
++			Assert.AreEqual(expected, actual, relativeTolerance * Math.Abs(expected), message);
++		}
++
++		/// <summary>
++		/// Returns the pandapower results for the networks in Data/NegativeLoad
++		/// </summary>
++		internal static Newtonsoft.Json.Linq.JObject ExpectedResults()
++		{
++			return Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(TestUtils.TestDataFile("NegativeLoad/negload_expected.json")));
++		}
++
++		/// <summary>
++		/// Reads the network and demands of the named case in Data/NegativeLoad.
++		/// The JSON input does not accept negative active loads yet. The demands are therefore parsed with
++		/// negative active loads replaced by zero, and the active loads are then set to their values.
++		/// </summary>
++		internal static (PowerNetwork network, List<PeriodData> periodData) ReadCase(string name)
++		{
++			var network = IO.PgoJsonParser.ParseNetworkFromJsonFile(TestUtils.TestDataFile($"NegativeLoad/negload_{name}_network.json"));
++			var input = Newtonsoft.Json.JsonConvert.DeserializeObject<DataContracts.Demand>(
++				System.IO.File.ReadAllText(TestUtils.TestDataFile($"NegativeLoad/negload_{name}_demand.json")),
++				new Newtonsoft.Json.JsonSerializerSettings() { FloatParseHandling = Newtonsoft.Json.FloatParseHandling.Decimal });
++			var activeLoads = input.Loads.ToDictionary(l => l.NodeId, l => l.ActiveLoads.ToList());
++			foreach (var load in input.Loads)
++				load.ActiveLoads = load.ActiveLoads.Select(p => Math.Max(0, p)).ToList();
++
++			var periodData = IO.PgoJsonParser.ParseDemands(network, input);
++			foreach (var (data, k) in periodData.Select((d, k) => (d, k)))
++				foreach (var (id, loads) in activeLoads)
++					data.Demands.SetActivePowerDemand(network.GetBus(id), 1e6 * loads[k]);
++
++			return (network, periodData);
++		}
++
++		#endregion
+ 	}
+ }
+-- 
+2.34.1
+

@@ -1,0 +1,106 @@
+From b31490afe08ad5fed9fcb75d464c9058a4e2d6fe Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
+Date: Tue, 3 Nov 2026 16:02:01 +0100
+Subject: [PATCH 01/11] Allow negative active demand in PowerDemands
+
+PowerDemands.SetPowerDemand threw on a negative active demand. A negative
+active demand is a net export from a consumer whose local generation
+exceeds its local load. The core can now represent it, so that the power
+flow and the criteria can be made to handle it in the following commits.
+The JSON and CIM inputs still reject negative active load.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
+---
+ .../Sintef.Pgo.Core/Encoding/PowerDemands.cs  |  9 ++--
+ .../NegativeLoadTests.cs                      | 46 +++++++++++++++++++
+ 2 files changed, 50 insertions(+), 5 deletions(-)
+ create mode 100644 Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Encoding/PowerDemands.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Encoding/PowerDemands.cs
+index ae3bc65..9656531 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Encoding/PowerDemands.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Encoding/PowerDemands.cs
+@@ -29,8 +29,8 @@ namespace Sintef.Pgo.Core
+ 		#region Private data members
+ 
+ 		/// <summary>
+-		/// Complex power demand for each consumer in the network. 
+-		/// A demand is a non-negative number (active and reactive both).
++		/// Complex power demand for each consumer in the network.
++		/// Either component may be negative. A negative active demand is a net export.
+ 		/// </summary>
+ 		public Dictionary<Bus, Complex> _powerDemand;
+ 
+@@ -95,14 +95,13 @@ namespace Sintef.Pgo.Core
+ 
+ 		/// <summary>
+ 		/// Sets the complex power demand of the given bus, in VA. Throws if the bus is not a consumer.
+-		/// Throws an exception if the demand is negative (in either component, real or imaginary).
++		/// The demand may be negative, in either component. A negative active demand is a net
++		/// export, e.g. from local generation that exceeds the local load.
+ 		/// </summary>
+ 		public void SetPowerDemand(Bus bus, Complex demand)
+ 		{
+ 			if (bus.Type != BusTypes.PowerConsumer)
+ 				throw new InvalidOperationException("This bus is not a power consumer!");
+-			if (demand.Real < 0)
+-				throw new ArgumentException($"PowerDemands.SetPowerDemand: demand is negative: {demand}");
+ 			_powerDemand[bus] = demand;
+ 		}
+ 
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+new file mode 100644
+index 0000000..ced51c3
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+@@ -0,0 +1,46 @@
++using System;
++using System.Collections.Generic;
++using System.Linq;
++using System.Numerics;
++using Microsoft.VisualStudio.TestTools.UnitTesting;
++
++using Sintef.Scoop.Kernel;
++using Sintef.Scoop.Utilities;
++
++namespace Sintef.Pgo.Core.Test
++{
++	/// <summary>
++	/// Tests for consumers with negative net active load (local generation exceeds local load).
++	/// The networks in Data/NegativeLoad and their pandapower power flows are made by
++	/// make_negload_cases.py in that folder.
++	/// </summary>
++	[TestClass]
++	public class NegativeLoadTests
++	{
++		#region Input
++
++		[TestMethod]
++		public void PowerDemandsAcceptNegativeActiveDemand()
++		{
++			var network = NetworkBuilder.Create("Producer[generatorVoltage=1000.0] -- Line1[r=1] -- Consumer[consumption=(100, 0)]").Network;
++			var consumer = network.GetBus("Consumer");
++
++			var demands = new PowerDemands(network);
++			demands.SetPowerDemand(consumer, new Complex(-1000, 200));
++			Assert.AreEqual(new Complex(-1000, 200), demands.PowerDemand(consumer));
++
++			demands.SetActivePowerDemand(consumer, -5);
++			Assert.AreEqual(-5, demands.ActivePowerDemand(consumer));
++		}
++
++		[TestMethod]
++		public void NetworkBuilderAcceptsNegativeConsumption()
++		{
++			var builder = NetworkBuilder.Create("Producer[generatorVoltage=1000.0] -- Line1[r=1] -- Consumer[consumption=(-100, 10)]");
++
++			Assert.AreEqual(new Complex(-100, 10), builder.Demands.PowerDemand(builder.Network.GetBus("Consumer")));
++		}
++
++		#endregion
++	}
++}
+-- 
+2.34.1
+

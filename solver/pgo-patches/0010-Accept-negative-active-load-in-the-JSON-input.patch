@@ -1,0 +1,317 @@
+From 7f15b7caff15e05377bf16291d37db025f1419a0 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
+Date: Tue, 3 Nov 2026 16:02:02 +0100
+Subject: [PATCH 10/11] Accept negative active load in the JSON input
+
+PgoJsonParser rejected negative p_loads. A negative active load is now
+accepted as a net export from the consumer. The sign check also caught
+minus infinity, so loads that are not finite numbers (NaN or infinite,
+active or reactive) are now rejected with an error message. The CIM input
+keeps rejecting non-positive consumer load.
+
+Tests:
+- The shared input variations, run through the core, the .NET API and
+  the REST API, list a negative active load as valid input and
+  non-finite loads as errors.
+- New .NET API and REST API tests create a session with net export (case
+  iii) and check the reported reverse flow and voltages against
+  pandapower, and that a provider absorbing more than its capacity is
+  reported. The .NET API test also checks that an exporting consumer has
+  zero KILE cost in the solution.
+- The core test helper now reads the test cases through the JSON input.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
+---
+ .../Sintef.Pgo.Core/Parsers/PgoJsonParser.cs  |   8 +-
+ .../JsonApi/JsonClasses.cs                    |   1 +
+ .../NegativeLoadTests_DotNetApi.cs            | 105 ++++++++++++++++++
+ .../InputConsistencyTests.cs                  |   5 +-
+ .../NegativeLoadTests.cs                      |  27 ++---
+ .../NegativeLoadTests_RestApi.cs              |  62 +++++++++++
+ 6 files changed, 190 insertions(+), 18 deletions(-)
+ create mode 100644 Sintef.Pgo/Tests/Sintef.Pgo.Api.Tests/NegativeLoadTests_DotNetApi.cs
+ create mode 100644 Sintef.Pgo/Tests/Sintef.Pgo.REST.Tests/NegativeLoadTests_RestApi.cs
+
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Parsers/PgoJsonParser.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Parsers/PgoJsonParser.cs
+index 996cccb..51c4c20 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Parsers/PgoJsonParser.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Parsers/PgoJsonParser.cs
+@@ -569,8 +569,12 @@ namespace Sintef.Pgo.Core.IO
+ 					Fail($"Node '{load.NodeId}': The reactive loads is null");
+ 				if (load.ReactiveLoads.Count != demands.Periods.Count)
+ 					Fail($"Node '{load.NodeId}': The number of reactive loads does not equal the number of periods");
+-				if (load.ActiveLoads.Any(l => l < 0))
+-					Fail($"Node '{load.NodeId}': Active loads may not be negative");
++				// Negative active loads are allowed. They represent a net export from the consumer,
++				// e.g. when local generation exceeds the local load.
++				if (load.ActiveLoads.Any(l => double.IsNaN(l) || double.IsInfinity(l)))
++					Fail($"Node '{load.NodeId}': Active loads must be finite numbers");
++				if (load.ReactiveLoads.Any(l => double.IsNaN(l) || double.IsInfinity(l)))
++					Fail($"Node '{load.NodeId}': Reactive loads must be finite numbers");
+ 			}
+ 
+ 			if (demands.Loads.Select(l => l.NodeId).TryFindDuplicate(out string id))
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.DataContracts/JsonApi/JsonClasses.cs b/Sintef.Pgo/Core/Sintef.Pgo.DataContracts/JsonApi/JsonClasses.cs
+index 8e50a38..5e099a8 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.DataContracts/JsonApi/JsonClasses.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.DataContracts/JsonApi/JsonClasses.cs
+@@ -611,6 +611,7 @@ namespace Sintef.Pgo.DataContracts
+ 
+ 		/// <summary>
+ 		/// Active loads per period, in MW. Same order as the <see cref="Period"/>s are listed in the <see cref="Demand"/>.
++		/// A negative value is a net export from the consumer, e.g. when local generation exceeds the local load.
+ 		/// </summary>
+ 		[JsonProperty(PropertyName = "p_loads")]
+ 		[JsonRequired]
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.Api.Tests/NegativeLoadTests_DotNetApi.cs b/Sintef.Pgo/Tests/Sintef.Pgo.Api.Tests/NegativeLoadTests_DotNetApi.cs
+new file mode 100644
+index 0000000..0fc2269
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.Api.Tests/NegativeLoadTests_DotNetApi.cs
+@@ -0,0 +1,105 @@
++using Newtonsoft.Json;
++using Sintef.Pgo.Core.Test;
++
++namespace Sintef.Pgo.Api.Tests
++{
++	/// <summary>
++	/// Tests of consumers with negative active load (net export) through the .NET API.
++	/// The network and demands are case iii in Data/NegativeLoad: a whole feeder exports through the
++	/// provider, which absorbs 2.48 MW.
++	/// </summary>
++	[TestClass]
++	public class NegativeLoadTests_DotNetApi : ApiTestFixture
++	{
++		[TestMethod]
++		public void SessionWithNetExportReportsReverseFlow()
++		{
++			var session = AddSession();
++
++			Solution solution = session.BestJsonSolution;
++			var flow = solution.Flows.Single();
++			Assert.AreEqual(FlowStatus.Exact, flow.Status);
++
++			// Each line is reported in the direction of active power flow, so the reverse flow in line L1
++			// is reported from A to the provider
++			Assert.IsTrue(flow.Powers["A"].Any(p => p.Target == "P" && p.ActivePower > 0));
++
++			// The provider absorbs power, and the voltage rises toward the exporters (pandapower values)
++			Assert.AreEqual(2.479801927837, PowerAbsorbedBy("P", flow), 1e-6);
++			Assert.AreEqual(20.145943, flow.Voltages["C"], 1e-6);
++
++			var info = session.GetSolutionInfo("best");
++			Assert.IsTrue(info.IsFeasible);
++			Assert.IsTrue(info.ObjectiveComponents.All(c => c.Value >= 0));
++		}
++
++		[TestMethod]
++		public void KileCostOfAnExportingConsumerIsZero()
++		{
++			// L1 and L4 are switchable breakers at the provider. Faults on L2 and L3 interrupt A, B and C.
++			var session = AddSession(network =>
++			{
++				foreach (var node in network.Nodes.Where(n => n.Type == NodeType.PowerConsumer))
++					node.ConsumerType = ConsumerCategory.Household;
++				foreach (var line in network.Lines)
++				{
++					if (line.Id == "L1" || line.Id == "L4")
++					{
++						line.IsBreaker = true;
++						line.IsSwitchable = true;
++						continue;
++					}
++					line.FaultsPerYear = 0.1;
++					line.SectioningTime = TimeSpan.FromHours(1);
++					line.RepairTime = TimeSpan.FromHours(2);
++				}
++			});
++
++			var costs = session.BestJsonSolution.KileCosts.Single().ExpectedCosts;
++
++			// A and C export and cost nothing. B consumes and is interrupted by the same faults.
++			Assert.AreEqual(0, costs["A"]);
++			Assert.AreEqual(0, costs["C"]);
++			Assert.IsTrue(costs["B"] > 0);
++
++			var kile = session.GetSolutionInfo("best").ObjectiveComponents.Single(c => c.Name == "KILE cost");
++			Assert.AreEqual(costs.Values.Sum(), kile.Value, 1e-9 * kile.Value);
++		}
++
++		[TestMethod]
++		public void ProviderAbsorbingMoreThanItsCapacityIsReported()
++		{
++			var session = AddSession(network => network.Nodes.Single(n => n.Id == "P").MaximumActiveGeneration = 2.0);
++
++			var info = session.GetSolutionInfo("best");
++
++			Assert.IsFalse(info.IsFeasible);
++			StringAssert.Contains(info.ViolatedConstraints.Single().Description, "Capacity of Provider P is exceeded");
++		}
++
++		/// <summary>
++		/// Returns the active power, in MW, that flows into the given provider from its lines
++		/// </summary>
++		internal static double PowerAbsorbedBy(string provider, PowerFlow flow)
++		{
++			return flow.Powers.Sum(kv => kv.Value.Sum(p =>
++				p.Target == provider ? p.ActivePower - p.PowerLoss :
++				kv.Key == provider ? -p.ActivePower : 0));
++		}
++
++		/// <summary>
++		/// Adds case iii as network and session, after applying <paramref name="modifyNetwork"/> to the network
++		/// </summary>
++		private ISession AddSession(Action<PowerGrid>? modifyNetwork = null)
++		{
++			var network = JsonConvert.DeserializeObject<PowerGrid>(File.ReadAllText(TestUtils.TestDataFile("NegativeLoad/negload_iii_network.json")))!;
++			var demand = JsonConvert.DeserializeObject<Demand>(File.ReadAllText(TestUtils.TestDataFile("NegativeLoad/negload_iii_demand.json")))!;
++			Assert.IsTrue(demand.Loads.Any(l => l.ActiveLoads.Any(p => p < 0)));
++
++			modifyNetwork?.Invoke(network);
++
++			_server.AddNetwork("negload", network);
++			return AddJsonSession("negload", "negload", demand);
++		}
++	}
++}
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/InputConsistencyTests.cs b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/InputConsistencyTests.cs
+index df773c2..7fe737e 100644
+--- a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/InputConsistencyTests.cs
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/InputConsistencyTests.cs
+@@ -352,11 +352,14 @@ namespace Sintef.Pgo.Core.Test
+ 			bad.Add(() => { loads1.ActiveLoads = null; }, "The active loads is null");
+ 			bad.Add(() => { loads1.ActiveLoads.Add(1); }, "Error in the demands: Node 'Consumer1': The number of active loads does not equal the number of periods");
+ 			good.Add(() => { loads1.ActiveLoads[0] = 0; }, "Zero active load");
+-			bad.Add(() => { loads1.ActiveLoads[0] = -1; }, "Error in the demands: Node 'Consumer1': Active loads may not be negative");
++			good.Add(() => { loads1.ActiveLoads[0] = -1; }, "Negative active load");
++			bad.Add(() => { loads1.ActiveLoads[0] = double.NaN; }, "Error in the demands: Node 'Consumer1': Active loads must be finite numbers");
++			bad.Add(() => { loads1.ActiveLoads[0] = double.NegativeInfinity; }, "Error in the demands: Node 'Consumer1': Active loads must be finite numbers");
+ 			bad.Add(() => { loads1.ReactiveLoads = null; }, "The reactive loads is null");
+ 			bad.Add(() => { loads1.ReactiveLoads.Add(1); }, "Error in the demands: Node 'Consumer1': The number of reactive loads does not equal the number of periods");
+ 			good.Add(() => { loads1.ReactiveLoads[0] = 0; }, "Zero reactive load");
+ 			good.Add(() => { loads1.ReactiveLoads[0] = -1; }, "Negative reactive load");
++			bad.Add(() => { loads1.ReactiveLoads[0] = double.PositiveInfinity; }, "Error in the demands: Node 'Consumer1': Reactive loads must be finite numbers");
+ 
+ 			// Add switch settings
+ 
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+index a3d97f3..75512e9 100644
+--- a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+@@ -41,6 +41,16 @@ namespace Sintef.Pgo.Core.Test
+ 			Assert.AreEqual(new Complex(-100, 10), builder.Demands.PowerDemand(builder.Network.GetBus("Consumer")));
+ 		}
+ 
++		[TestMethod]
++		public void JsonDemandsWithNegativeActiveLoadAreParsed()
++		{
++			var (network, periodData) = ReadCase("i");
++
++			var demands = periodData.Single().Demands;
++			Assert.AreEqual(new Complex(-0.5e6, 0.05e6), demands.PowerDemand(network.GetBus("B")));
++			Assert.AreEqual(new Complex(1.2e6, 0.4e6), demands.PowerDemand(network.GetBus("A")));
++		}
++
+ 		/// <summary>
+ 		/// In the flows of a JSON solution, each line is presented from the end where active power enters it,
+ 		/// and the reported power is the power injected there. Under reverse flow this is the downstream end.
+@@ -739,25 +749,12 @@ namespace Sintef.Pgo.Core.Test
+ 		}
+ 
+ 		/// <summary>
+-		/// Reads the network and demands of the named case in Data/NegativeLoad.
+-		/// The JSON input does not accept negative active loads yet. The demands are therefore parsed with
+-		/// negative active loads replaced by zero, and the active loads are then set to their values.
++		/// Reads the network and demands of the named case in Data/NegativeLoad
+ 		/// </summary>
+ 		internal static (PowerNetwork network, List<PeriodData> periodData) ReadCase(string name)
+ 		{
+ 			var network = IO.PgoJsonParser.ParseNetworkFromJsonFile(TestUtils.TestDataFile($"NegativeLoad/negload_{name}_network.json"));
+-			var input = Newtonsoft.Json.JsonConvert.DeserializeObject<DataContracts.Demand>(
+-				System.IO.File.ReadAllText(TestUtils.TestDataFile($"NegativeLoad/negload_{name}_demand.json")),
+-				new Newtonsoft.Json.JsonSerializerSettings() { FloatParseHandling = Newtonsoft.Json.FloatParseHandling.Decimal });
+-			var activeLoads = input.Loads.ToDictionary(l => l.NodeId, l => l.ActiveLoads.ToList());
+-			foreach (var load in input.Loads)
+-				load.ActiveLoads = load.ActiveLoads.Select(p => Math.Max(0, p)).ToList();
+-
+-			var periodData = IO.PgoJsonParser.ParseDemands(network, input);
+-			foreach (var (data, k) in periodData.Select((d, k) => (d, k)))
+-				foreach (var (id, loads) in activeLoads)
+-					data.Demands.SetActivePowerDemand(network.GetBus(id), 1e6 * loads[k]);
+-
++			var periodData = IO.PgoJsonParser.ParseDemandsFromJsonFile(network, TestUtils.TestDataFile($"NegativeLoad/negload_{name}_demand.json"));
+ 			return (network, periodData);
+ 		}
+ 
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.REST.Tests/NegativeLoadTests_RestApi.cs b/Sintef.Pgo/Tests/Sintef.Pgo.REST.Tests/NegativeLoadTests_RestApi.cs
+new file mode 100644
+index 0000000..451b272
+--- /dev/null
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.REST.Tests/NegativeLoadTests_RestApi.cs
+@@ -0,0 +1,62 @@
++using System.Linq;
++using Xunit;
++using Xunit.Abstractions;
++using Sintef.Pgo.DataContracts;
++using Sintef.Pgo.Core.Test;
++
++namespace Sintef.Pgo.REST.Tests
++{
++	/// <summary>
++	/// Tests of consumers with negative active load (net export) through the REST API.
++	/// The network and demands are case iii in Data/NegativeLoad: a whole feeder exports through the
++	/// provider, which absorbs 2.48 MW.
++	/// </summary>
++	public class NegativeLoadTests_RestApi : LiveServerFixture
++	{
++		public NegativeLoadTests_RestApi(ITestOutputHelper output) : base(output) { }
++
++		private static string NetworkFile => TestUtils.TestDataFile("NegativeLoad/negload_iii_network.json");
++
++		private static string DemandsFile => TestUtils.TestDataFile("NegativeLoad/negload_iii_demand.json");
++
++		[Fact]
++		public void SessionWithNetExportReportsReverseFlow()
++		{
++			CreateDefaultClient(NetworkFile);
++			Client.CreateJsonSession(SessionId, NetworkId, DemandsFile);
++
++			var solution = Client.GetBestSolution(SessionId);
++			var flow = solution.Flows.Single();
++			Assert.Equal(FlowStatus.Exact, flow.Status);
++
++			// Each line is reported in the direction of active power flow, so the reverse flow in line L1
++			// is reported from A to the provider
++			Assert.Contains(flow.Powers["A"], p => p.Target == "P" && p.ActivePower > 0);
++
++			// The provider absorbs power, and the voltage rises toward the exporters (pandapower values)
++			double absorbed = flow.Powers.Sum(kv => kv.Value.Sum(p =>
++				p.Target == "P" ? p.ActivePower - p.PowerLoss :
++				kv.Key == "P" ? -p.ActivePower : 0));
++			Assert.Equal(2.479801927837, absorbed, 6);
++			Assert.Equal(20.145943, flow.Voltages["C"], 6);
++
++			var info = Client.GetBestSolutionInfo(SessionId);
++			Assert.True(info.IsFeasible);
++			Assert.All(info.ObjectiveComponents, c => Assert.True(c.Value >= 0));
++		}
++
++		[Fact]
++		public void ProviderAbsorbingMoreThanItsCapacityIsReported()
++		{
++			CreateDefaultClient();
++			Client.LoadNetwork(NetworkId, FileToModifiedJsonStream<PowerGrid>(NetworkFile,
++				network => network.Nodes.Single(n => n.Id == "P").MaximumActiveGeneration = 2.0), "negload_iii_network.json");
++			Client.CreateJsonSession(SessionId, NetworkId, DemandsFile);
++
++			var info = Client.GetBestSolutionInfo(SessionId);
++
++			Assert.False(info.IsFeasible);
++			Assert.Contains("Capacity of Provider P is exceeded", info.ViolatedConstraints.Single().Description);
++		}
++	}
++}
+-- 
+2.34.1
+

@@ -1,0 +1,329 @@
+From d678df9246b0c2693ed38266f9971b09149007a3 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
+Date: Tue, 3 Nov 2026 16:02:02 +0100
+Subject: [PATCH 04/11] Model transformer loss in the direction of active power
+ flow
+
+Under reverse flow the transformer created power. The power arriving at
+the input side was the output side power divided by the power factor, so
+the loss was negative. The loss is now (1 - pf) times the power that
+enters the transformer, at whichever side active power enters. Forward
+flow is unchanged.
+
+- IteratedDistFlowProvider: input = output / pf for forward flow, output
+  * pf for reverse flow.
+- RadialFlow.PowerFlow: the ejected power follows the same rule.
+- PowerFlowExtensionMethods.TransformerLoss: new helper, (1 - pf) times
+  the larger of the active powers flowing into the line at its two ends.
+  With SimplifiedDistFlow (no loss in the flow) this is (1 - pf)|P|.
+  PowerLoss and the TotalLossObjective delta use it.
+- FlowConsistencyChecker checks the transformer loss and balance in the
+  direction of flow.
+
+The direction is decided by the sign of the active power. Reactive power
+is scaled together with active power, as before.
+
+Tests with case iv, an exporter behind a transformer (pf 0.98) with
+reverse flow in one period and forward flow in the other. Before the fix,
+Iterated DistFlow's line losses and generator power disagreed with
+pandapower, SimplifiedDistFlow reported a transformer loss of -24 kW, and
+the TotalLossObjective delta of a move that sends an export through a
+transformer with a lower power factor had the wrong sign.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
+---
+ .../Criteria/TotalLossObjective.cs            |  6 +-
+ .../Sintef.Pgo.Core/Encoding/IPowerFlow.cs    | 20 ++++-
+ .../Sintef.Pgo.Core/Encoding/RadialFlow.cs    |  7 +-
+ .../Sintef.Pgo.Core/Network/Transformer.cs    |  2 +
+ .../PowerFlow/IteratedDistFlowProvider.cs     | 10 ++-
+ .../Util/FlowConsistencyChecker.cs            | 29 +++++--
+ .../JsonApi/JsonClasses.cs                    |  3 +
+ .../NegativeLoadTests.cs                      | 85 +++++++++++++++++++
+ 8 files changed, 149 insertions(+), 13 deletions(-)
+
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Criteria/TotalLossObjective.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Criteria/TotalLossObjective.cs
+index 41ada49..3d8fa23 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Criteria/TotalLossObjective.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Criteria/TotalLossObjective.cs
+@@ -136,13 +136,15 @@ namespace Sintef.Pgo.Core
+ 					{
+ 						// This line was downstream before the move. Subtract the old power loss
+ 						var oldMode = transformer.ModeFor(oldUpstream, delta.Line);
+-						powerLoss -= delta.OldPowerFlowFrom(bus).Real * (1 - oldMode.PowerFactor);
++						powerLoss -= PowerFlowExtensionMethods.TransformerLoss(delta.OldPowerFlowFrom(bus),
++							delta.OldPowerFlowFrom(delta.Line.OtherEnd(bus)), oldMode.PowerFactor);
+ 					}
+ 					if (delta.Line != newUpstream)
+ 					{
+ 						// This line is downstream after the move. Add the new power loss
+ 						var newMode = transformer.ModeFor(newUpstream, delta.Line);
+-						powerLoss += delta.NewPowerFlowFrom(bus).Real * (1 - newMode.PowerFactor);
++						powerLoss += PowerFlowExtensionMethods.TransformerLoss(delta.NewPowerFlowFrom(bus),
++							delta.NewPowerFlowFrom(delta.Line.OtherEnd(bus)), newMode.PowerFactor);
+ 					}
+ 				}
+ 			}
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Encoding/IPowerFlow.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Encoding/IPowerFlow.cs
+index 3607f4f..2ad7f21 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Encoding/IPowerFlow.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Encoding/IPowerFlow.cs
+@@ -98,8 +98,8 @@ namespace Sintef.Pgo.Core
+ 		{
+ 			if (flow.NetworkConfig.TransformerModeForOutputLine(line) is Transformer.Mode mode)
+ 			{
+-				var loss = flow.PowerFlow(line.Transformer.Bus, line) * (1 - mode.PowerFactor);
+-				return loss.Real;
++				var transformerBus = line.Transformer.Bus;
++				return TransformerLoss(flow.PowerFlow(transformerBus, line), flow.PowerFlow(line.OtherEnd(transformerBus), line), mode.PowerFactor);
+ 			}
+ 			else
+ 			{
+@@ -107,6 +107,22 @@ namespace Sintef.Pgo.Core
+ 				return line.Resistance * (current * Complex.Conjugate(current)).Real;
+ 			}
+ 		}
++
++		/// <summary>
++		/// Returns the (real) power loss in a transformer output line, in W.
++		/// 
++		/// The loss is (1 - <paramref name="powerFactor"/>) times the active power that enters the line.
++		/// Under forward flow, power enters at the transformer bus. Under reverse flow (e.g. when consumers
++		/// downstream of the transformer export), power enters at the output bus. The loss is therefore
++		/// non-negative in both directions.
++		/// </summary>
++		/// <param name="powerFromTransformerBus">The power flowing from the transformer bus into the line</param>
++		/// <param name="powerFromOutputBus">The power flowing from the output bus into the line</param>
++		/// <param name="powerFactor">The power factor of the transformer mode</param>
++		public static double TransformerLoss(Complex powerFromTransformerBus, Complex powerFromOutputBus, double powerFactor)
++		{
++			return (1 - powerFactor) * Math.Max(powerFromTransformerBus.Real, powerFromOutputBus.Real);
++		}
+ 	}
+ 
+ 
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Encoding/RadialFlow.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Encoding/RadialFlow.cs
+index af0f84d..7cc654d 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Encoding/RadialFlow.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Encoding/RadialFlow.cs
+@@ -209,7 +209,12 @@ namespace Sintef.Pgo.Core
+ 				{
+ 					if (NetworkConfig.TransformerModeForOutputLine(line) is Transformer.Mode mode)
+ 					{
+-						ejectedPower *= mode.PowerFactor;
++						// The power leaving the transformer is the power factor times the power entering it.
++						// Under reverse flow, power enters at the output bus and leaves at the transformer bus.
++						if (ejectedPower.Real >= 0)
++							ejectedPower *= mode.PowerFactor;
++						else
++							ejectedPower /= mode.PowerFactor;
+ 					}
+ 				}
+ 				else
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Network/Transformer.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Network/Transformer.cs
+index 9a73e51..7aa084c 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Network/Transformer.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Network/Transformer.cs
+@@ -215,6 +215,8 @@ namespace Sintef.Pgo.Core
+ 
+ 			/// <summary>
+ 			/// The estimate of the loss in the transformer. PowerFactor * InputPower = OutputPower.
++			/// Under reverse flow (active power flowing from the output bus to the input bus), the power arriving
++			/// at the input bus is PowerFactor times the power entering at the output bus.
+ 			/// </summary>
+ 			public double PowerFactor { get; }
+ 
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Solvers/PowerFlow/IteratedDistFlowProvider.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Solvers/PowerFlow/IteratedDistFlowProvider.cs
+index 4963cf1..be73755 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Solvers/PowerFlow/IteratedDistFlowProvider.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Solvers/PowerFlow/IteratedDistFlowProvider.cs
+@@ -326,9 +326,15 @@ namespace Sintef.Pgo.Core
+ 				{
+ 					if (!bus.IsTransformer)
+ 					{
+-						// Transformer output line
++						// Transformer output line. The power leaving the transformer is the power
++						// factor times the power entering it. Under forward flow, the power delivered
++						// to the output bus leaves the transformer. Under reverse flow (the subtree
++						// exports), power enters at the output bus and leaves at the transformer bus.
+ 						var mode = configuration.TransformerModeForOutputLine(upstreamLine);
+-						power /= mode.PowerFactor;
++						if (power.Real >= 0)
++							power /= mode.PowerFactor;
++						else
++							power *= mode.PowerFactor;
+ 					}
+ 				}
+ 				else
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.Core/Util/FlowConsistencyChecker.cs b/Sintef.Pgo/Core/Sintef.Pgo.Core/Util/FlowConsistencyChecker.cs
+index c2ef8ab..4c02d40 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.Core/Util/FlowConsistencyChecker.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.Core/Util/FlowConsistencyChecker.cs
+@@ -82,12 +82,14 @@ namespace Sintef.Pgo.Core
+ 				lossStat.Add(line, flow.PowerLoss(line), loss);
+ 			}
+ 
+-			// Check that real power loss is calculated correctly for transformers
++			// Check that real power loss is calculated correctly for transformers.
++			// S is the power entering the transformer: at the transformer bus under forward flow,
++			// at the output bus under reverse flow.
+ 			var transformerLossStat = new Statistic("PowerLossTransformer", "TransformerLoss = Re( S*(1-c) )");
+ 			foreach (var line in network.Lines.Where(l => l.IsTransformerConnection))
+ 			{
+ 				if (!(flow.NetworkConfig.TransformerModeForOutputLine(line) is Transformer.Mode mode)) continue;
+-				var S = flow.PowerFlow(line.Transformer.Bus, line);
++				var (S, _) = TransformerInAndOut(line, mode);
+ 				var flowValue = flow.PowerLoss(line);
+ 				var eqnValue = (S * (1 - mode.PowerFactor)).Real;
+ 				transformerLossStat.Add(line, flowValue, eqnValue);
+@@ -112,10 +114,8 @@ namespace Sintef.Pgo.Core
+ 			foreach (var line in network.Lines.Where(l => l.IsTransformerConnection))
+ 			{
+ 				if (!(flow.NetworkConfig.TransformerModeForOutputLine(line) is Transformer.Mode mode)) continue;
+-				var S = flow.PowerFlow(line.Transformer.Bus, line);
+-				var lhs = -flow.PowerFlow(mode.OutputBus, line);
+-				var rhs = S * mode.PowerFactor;
+-				transformerLineBalance.Add(line, lhs, rhs);
++				var (sIn, sOut) = TransformerInAndOut(line, mode);
++				transformerLineBalance.Add(line, sOut, sIn * mode.PowerFactor);
+ 			}
+ 
+ 			// Check power balance at each bus
+@@ -159,6 +159,23 @@ namespace Sintef.Pgo.Core
+ 			};
+ 		}
+ 
++		/// <summary>
++		/// For a transformer output line, returns the power entering the transformer and the power leaving it.
++		/// Under forward flow (positive active power from the transformer bus into the line), power enters at the
++		/// transformer bus and leaves at the output bus. Under reverse flow, it enters at the output bus and leaves
++		/// at the transformer bus.
++		/// </summary>
++		private (Complex sIn, Complex sOut) TransformerInAndOut(Line line, Transformer.Mode mode)
++		{
++			var fromTransformer = _flow.PowerFlow(line.Transformer.Bus, line);
++			var fromOutput = _flow.PowerFlow(mode.OutputBus, line);
++
++			if (fromTransformer.Real >= 0)
++				return (fromTransformer, -fromOutput);
++			else
++				return (fromOutput, -fromTransformer);
++		}
++
+ 		/// <summary>
+ 		/// Returns a string that summarizes how well the given flow is a solution to the
+ 		/// power equations, ignoring transformers.
+diff --git a/Sintef.Pgo/Core/Sintef.Pgo.DataContracts/JsonApi/JsonClasses.cs b/Sintef.Pgo/Core/Sintef.Pgo.DataContracts/JsonApi/JsonClasses.cs
+index 9a93a4e..a5b7840 100644
+--- a/Sintef.Pgo/Core/Sintef.Pgo.DataContracts/JsonApi/JsonClasses.cs
++++ b/Sintef.Pgo/Core/Sintef.Pgo.DataContracts/JsonApi/JsonClasses.cs
+@@ -517,6 +517,9 @@ namespace Sintef.Pgo.DataContracts
+ 		/// <summary>
+ 		/// The mode's power factor, which is a measure of power loss. The output power is assumed to equal PowerFactor * Input Power.
+ 		/// Consequently, the tranformer loss (active and reactive) is (1 - PowerFactor) * Input Power. 
++		/// When active power flows from the target to the source (reverse flow, e.g. because consumers on the
++		/// target side export), the power arriving at the source side is PowerFactor times the power entering
++		/// at the target side, so the loss is (1 - PowerFactor) times the power entering the transformer in both directions.
+ 		/// If not given, 1.0 is used (i.e. the transformer is lossless).
+ 		/// </summary>
+ 		[DefaultValue(1.0)]
+diff --git a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+index 33d5d12..10c8149 100644
+--- a/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
++++ b/Sintef.Pgo/Tests/Sintef.Pgo.Core.Tests/NegativeLoadTests.cs
+@@ -162,6 +162,91 @@ namespace Sintef.Pgo.Core.Test
+ 
+ 		#endregion
+ 
++		#region Transformer loss under reverse flow
++
++		/// <summary>
++		/// Case iv: an exporter behind a transformer. Period p0 has reverse flow through the
++		/// transformer and period p1 forward flow. The transformer loss is (1 - pf) times the power
++		/// that enters the transformer, in both directions.
++		/// </summary>
++		[TestMethod]
++		public void IteratedDistFlowMatchesPandapowerWithReverseFlowThroughTransformer()
++		{
++			var flows = AssertIteratedDistFlowMatchesPandapower("iv");
++
++			foreach (var flow in flows)
++			{
++				var outputLine = flow.NetworkConfig.Network.Lines.Single(l => l.IsTransformerConnection && l.Endpoints.Any(b => b.Name == "TS"));
++				Assert.IsTrue(flow.PowerLoss(outputLine) > 0);
++			}
++		}
++
++		/// <summary>
++		/// SimplifiedDistFlow ignores the transformer loss in the flow, but reports it as
++		/// (1 - pf) times the power through the transformer. That must be positive under reverse flow too.
++		/// </summary>
++		[TestMethod]
++		public void SimplifiedDistFlowTransformerLossIsPositiveUnderReverseFlow()
++		{
++			var (network, periodData) = ReadCase("iv");
++			var configuration = new NetworkConfiguration(network, new SwitchSettings(network));
++			var outputLine = network.Lines.Single(l => l.IsTransformerConnection && l.Endpoints.Any(b => b.Name == "TS"));
++			var transformerBus = outputLine.Transformer.Bus;
++
++			foreach (var data in periodData)
++			{
++				var flow = new SimplifiedDistFlowProvider().ComputeFlow(new FlowProblem(configuration, data.Demands));
++
++				double throughput = flow.PowerFlow(transformerBus, outputLine).Real;
++				Assert.AreEqual(0.02 * Math.Abs(throughput), flow.PowerLoss(outputLine), 1e-9 * Math.Abs(throughput));
++				Assert.IsTrue(flow.PowerLoss(outputLine) > 0);
++			}
++		}
++
++		/// <summary>
++		/// A move that sends an export through a transformer with a lower power factor
++		/// increases the total loss. The delta value agrees, and the loss is positive before and after.
++		/// </summary>
++		[TestMethod]
++		public void TotalLossDeltaIsCorrectForExportThroughTransformers()
++		{
++			var flowProvider = new SimplifiedDistFlowProvider();
++			var builder = new NetworkBuilder(flowProvider);
++			builder.Add("N1[generatorVoltage=11000] -- l1[closed] -- N_T1_in");
++			builder.Add("N_T1_out -- l3[closed] -- Join");
++			builder.AddBus("Transformer1[transformer; ends=(N_T1_in, N_T1_out); voltages=(11000,220); operation=fixed; factor=0.9]");
++
++			builder.Add("N2[generatorVoltage=11000] -- l2[closed] -- N_T2_in");
++			builder.Add("N_T2_out -- l4[open] -- Join");
++			builder.AddBus("Transformer2[transformer; ends=(N_T2_in, N_T2_out); voltages=(11000,220); operation=fixed; factor=0.8]");
++
++			builder.Add("Join -- l5 -- Exporter[consumption=(-10000,0)]");
++
++			PgoSolution solution = builder.SinglePeriodSolution;
++			var objective = new TotalLossObjective(flowProvider);
++			var move = solution.SwapMove("l3", "l4");
++
++			double before = objective.Value(solution);
++			double delta = objective.DeltaValue(move);
++			move.Apply(true);
++			double after = objective.Value(solution);
++
++			// Losses in MWh over the period
++			double hours = solution.SinglePeriodSolutions.Single().Period.Length.TotalHours;
++			double lineLossMWh = builder.Network.Lines.Where(l => !l.IsTransformerConnection)
++				.Sum(l => solution.SinglePeriodSolutions.Single().Flow(flowProvider).PowerLoss(l)) * hours / 1e6;
++
++			Assert.IsTrue(before > 0);
++			Assert.IsTrue(after > 0);
++			Assert.AreEqual(after - before, delta, 1e-12);
++
++			// Transformer loss goes from 10% to 20% of the 10 kW export
++			Assert.AreEqual(0.2 * 10000 * hours / 1e6, after - lineLossMWh, 1e-12);
++			Assert.AreEqual(1000 * hours / 1e6, delta, 1e-6 * 1000 * hours / 1e6 + Math.Abs(lineLossMWh));
++		}
++
++		#endregion
++
+ 		#region Utilities
+ 
+ 		/// <summary>
+-- 
+2.34.1
+

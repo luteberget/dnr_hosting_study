@@ -3,12 +3,17 @@ raw_data/*
 !raw_data/README.md
 !raw_data/SHA256SUMS
 !raw_data/download.sh
-# built base data and temporary instances, only the code and the checksums are in git
-instances/base/
-instances/*/
-!instances/*.py
-# scratch files and logs of the solvers
-solver/tmp/
-seasonal_bound_solver/tmp/
+# output, one folder per stage. Large outputs keep only their checksums in git
+output/01_grids/*
+!output/01_grids/SHA256SUMS
+output/02_loads/*
+!output/02_loads/SHA256SUMS
+output/04_cases/tmp/
+output/05_instances/*/
+output/tmp/
+# patched PGO and the built driver (solver/build.sh)
+solver/build/
+solver/pgo-driver/bin/
+solver/pgo-driver/obj/
 .venv/
 __pycache__/
