@@ -11,6 +11,7 @@ output/02_loads/*
 output/04_cases/tmp/
 output/05_search/logs/
 output/05_search/*.tmp-*
+output/06_bounds/*.tmp-*
 output/instances/
 output/tmp/
 # patched PGO and the built driver (solver/build.sh)

@@ -17,5 +17,5 @@ requires = ["uv_build>=0.11,<0.12"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = ["cases", "solver"]
+module-name = ["cases", "solver", "seasonal_bound_solver"]
 module-root = ""

@@ -21,7 +21,7 @@ A stage reads `raw_data/` and the output of lower-numbered stages only.
 | 3 | `output/03_locations/locations.json`, the locations of the new customer | `cases.locations` | yes |
 | 4 | `output/04_cases/cases.json`, every case of the study, calibrated | `cases.generate` | yes |
 | 5 | `output/05_search/<id>.json`, the capacity found by the search, per case | `solver.search` | yes |
-| 6 | `output/06_bounds/`, the proven bounds, per case | to come | yes |
+| 6 | `output/06_bounds/<id>.json`, the proven bound on the seasonal capacity, per case with H over S2 | `seasonal_bound_solver.bounds` | yes |
 
 pgo-driver, built from `solver/`, runs the power flow of stages 2 and 4 as well as the search of stage 5. Building it
 is setup, not a stage.
@@ -50,12 +50,14 @@ uv run --frozen python -I -m cases.locations      # stage 3, seconds
 uv run --frozen python -I -m cases.generate 6     # stage 4, with 6 workers
 uv run --frozen python -I -m solver.search --todo > todo.txt          # stage 5, the cases without a result
 xargs -P 6 -n 1 uv run --frozen python -I -m solver.search < todo.txt  # one search per case, 6 at a time
+uv run --frozen python -I -m seasonal_bound_solver.bounds --todo > todo6.txt   # stage 6, the cases with H over S2
+xargs -P 6 -n 1 uv run --frozen python -I -m seasonal_bound_solver.bounds < todo6.txt
 ```
 
 Python always runs as `uv run --frozen python -I -m <module>`. A stage builds only what is missing, so delete its
 output folder to build it again.
 
-Stage 5 runs one case per command, so the cases can be split between machines and run in any way, for example as
+Stages 5 and 6 run one case per command, so the cases can be split between machines and run in any way, for example as
 a SLURM job array over a list of ids. The docstring of `solver/search.py` has an example. A search takes about an hour
 on one core, and the longest took 10.5 hours in the earlier runs.
 

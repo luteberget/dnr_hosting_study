@@ -15,7 +15,8 @@ What it does for one case
    swapping switches, starting from the start configuration. The levels are searched from H down to F, and each
    starts from the configurations found for the level before. The schedule it reports is checked again on every hour
    of the year.
-3. Writes output/05_search/ID.json with the checksum of the instance, and removes the instance.
+3. Writes output/05_search/ID.json with the checksum of the instance and the git commit of the code (with
+   changed true if the code differed from it), and removes the instance.
 
 A size the search reports is hosted by the schedule it reports, so it is a lower bound on the level's capacity. The
 upper end is where the search failed, which proves nothing. Stage 6 proves upper bounds.
@@ -36,7 +37,7 @@ import sys
 import time
 
 from cases.instances import cases, instance
-from cases.paths import DRIVER, SEARCH
+from cases.paths import DRIVER, SEARCH, code
 
 LOGS = SEARCH / "logs"
 
@@ -59,7 +60,7 @@ def search(cid):
             subprocess.run(["dotnet", str(DRIVER), "search", str(d), "--out", str(tmp)], stderr=log, check=True)
             r = json.load(open(tmp))
             feeders = json.load(open(d / "instance.json"))["feeders"]
-        r = {"id": cid, "checksum": checksum, "time_s": round(time.time() - t, 1), "feeders": feeders} | r
+        r = {"id": cid, "checksum": checksum, "code": code(), "time_s": round(time.time() - t, 1), "feeders": feeders} | r
         json.dump(r, open(tmp, "w"))
         tmp.rename(out)
     finally:

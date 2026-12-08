@@ -1,4 +1,5 @@
-"""Where the data of every stage lives. Code is in cases/, solver/ and seasonal_bound_solver/, data in output/.
+"""Where the data of every stage lives, and which code made it. Code is in cases/, solver/ and
+seasonal_bound_solver/, data in output/.
 
 A stage reads raw_data/ and the output of lower-numbered stages only.
 """
@@ -16,6 +17,20 @@ BOUNDS = OUTPUT / "06_bounds"         # stage 6, seasonal_bound_solver/
 INSTANCES = OUTPUT / "instances"      # the instances, built by cases/instances.py for a solver and removed after use
 TMP = OUTPUT / "tmp"                   # scratch case folders of pgo-driver runs, removed after use
 DRIVER = ROOT / "solver" / "build" / "bin" / "pgo-driver.dll"
+
+
+CODE = ("cases", "solver", "seasonal_bound_solver", "pyproject.toml", "uv.lock")
+
+
+def code():
+    """The git commit of the code, and whether the code differs from it (changed or new files in CODE, the PGO
+    submodule included). None if this is not a git checkout."""
+    import subprocess
+    try:
+        run = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True, check=True).stdout
+        return {"commit": run("rev-parse", "HEAD").strip(), "changed": bool(run("status", "--porcelain", "--", *CODE).strip())}
+    except (OSError, subprocess.CalledProcessError):
+        return None
 
 
 def sha256(p):
