@@ -1,3 +1,3 @@
 # analysis
 
-Figures and tables of the paper, from `output/06_search/` and `output/07_bounds/`.
+Figures and tables of the paper, from `output/05_search/` and `output/06_bounds/`.

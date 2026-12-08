@@ -6,9 +6,9 @@ Code lives in three modules, and data in `raw_data/` (downloads) and `output/` (
 
 | Module | What it does | Stages |
 |---|---|---|
-| `cases/` | builds the problems, from the raw data to one folder per problem instance | 1 to 5 |
-| `solver/` | the primal solver, the search over configurations (PGO with our patches, and pgo-driver) | 6 |
-| `seasonal_bound_solver/` | the dual solver, upper bounds on the seasonal capacity (Python and Gurobi) | 7 |
+| `cases/` | builds the problems, from the raw data to the cases, and the instance folder of a case | 1 to 4 |
+| `solver/` | the primal solver, the search over configurations (PGO with our patches, and pgo-driver) | 5 |
+| `seasonal_bound_solver/` | the dual solver, upper bounds on the seasonal capacity (Python and Gurobi) | 6 |
 
 ## Stages
 
@@ -20,12 +20,15 @@ A stage reads `raw_data/` and the output of lower-numbered stages only.
 | 2 | `output/02_loads/`, the fitted load types and the base load sets | `cases.loads` | checksums |
 | 3 | `output/03_locations/locations.json`, the locations of the new customer | `cases.locations` | yes |
 | 4 | `output/04_cases/cases.json`, every case of the study, calibrated | `cases.generate` | yes |
-| 5 | `output/05_instances/<id>/`, the problem files of one case, temporary | `cases.instances` (to come) | checksums |
-| 6 | `output/06_search/`, the capacity found by the search, per instance | to come | yes |
-| 7 | `output/07_bounds/`, the proven bounds, per instance | to come | yes |
+| 5 | `output/05_search/`, the capacity found by the search, per case | to come | yes |
+| 6 | `output/06_bounds/`, the proven bounds, per case | to come | yes |
 
-pgo-driver, built from `solver/`, runs the power flow of stages 2 and 4 as well as the search of stage 6. Building it
+pgo-driver, built from `solver/`, runs the power flow of stages 2 and 4 as well as the search of stage 5. Building it
 is setup, not a stage.
+
+The solvers read a case through its instance, a folder `output/instances/<id>/` with the network and the loads of
+every hour (`cases/instances.py`). An instance is about 170 MB, so it is not a stage. The search and the bound
+solver build it when they need it and remove it after use.
 
 ## Running the experiment
 
@@ -53,9 +56,9 @@ output folder to build it again.
 ## Rules
 
 1. A stage reads `raw_data/` and the output of lower-numbered stages only.
-2. A solver reads only an instance folder (and the bound solver also reads the search results). It never reads a case
-   or `raw_data/` directly.
-3. An instance folder is built under a temporary name, renamed when complete, and then only read. Its checksum must
-   match the recorded one, or the run stops.
-4. Every result records the checksum of the instance it was computed on.
+2. A solver program reads only an instance folder (and the bound solver also reads the search results). It never
+   reads a case or `raw_data/` directly.
+3. An instance folder is built under a temporary name, renamed when complete, and then only read.
+4. The search records the checksum of the instance with its result. The bound solver stops if its instance has
+   another checksum, so a bound and a capacity always come from the same problem.
 5. Anything in `output/` that is not in git can be deleted and rebuilt.

@@ -11,21 +11,25 @@ GRIDS = OUTPUT / "01_grids"            # stage 1, cases/grids.py
 LOADS = OUTPUT / "02_loads"            # stage 2, cases/loads.py
 LOCATIONS = OUTPUT / "03_locations"    # stage 3, cases/locations.py
 CASES = OUTPUT / "04_cases"            # stage 4, cases/generate.py
-INSTANCES = OUTPUT / "05_instances"    # stage 5, cases/instances.py
+SEARCH = OUTPUT / "05_search"         # stage 5, solver/
+BOUNDS = OUTPUT / "06_bounds"         # stage 6, seasonal_bound_solver/
+INSTANCES = OUTPUT / "instances"      # the instances, built by cases/instances.py for a solver and removed after use
 TMP = OUTPUT / "tmp"                   # scratch case folders of pgo-driver runs, removed after use
 DRIVER = ROOT / "solver" / "build" / "bin" / "pgo-driver.dll"
+
+
+def sha256(p):
+    """The sha256 of file p, as sha256sum prints it"""
+    import hashlib
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
 
 
 def write_sums(folder, files):
     """Writes folder/SHA256SUMS, the sha256 of the files (relative to folder, sorted), in the format of sha256sum, so
     that `cd folder && sha256sum -c SHA256SUMS` checks them."""
-    import hashlib
-
-    def sha256(p):
-        h = hashlib.sha256()
-        with open(p, "rb") as f:
-            for block in iter(lambda: f.read(1 << 20), b""):
-                h.update(block)
-        return h.hexdigest()
     rel = sorted(str(p.relative_to(folder)) for p in files)
     (folder / "SHA256SUMS").write_text("".join(f"{sha256(folder / r)}  {r}\n" for r in rel))
