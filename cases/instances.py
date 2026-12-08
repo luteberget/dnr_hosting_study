@@ -8,7 +8,8 @@ with
     network.json, start.json   the network of the case's region and its start configuration, in PGO's format
     year.json, year.bin        the consumers, the customer's node and profile, and the loads of every consumer in every
                                hour (P then Q, float32, MW and Mvar, hour major)
-    case.json                  the region (nodes and providers) and the open switches of c1 and c2, for pgo-driver
+    case.json                  the region (nodes and providers), the open switches of c1 and c2 and whether the case
+                               has rooftop solar, for pgo-driver
     instance.json              the case's entry of cases.json, and the scaling of feeders A and B
     SHA256SUMS                 the sha256 of the files above
 The checksum of an instance is the sha256 of its SHA256SUMS. An instance is about 170 MB and the study has about 900,

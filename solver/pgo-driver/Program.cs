@@ -2,7 +2,8 @@
 //
 // A case folder holds network.json and start.json (PGO's format), year.json and year.bin (the loads of every
 // consumer per hour, and optionally the new customer's node and profile), and optionally case.json, whose
-// region_nodes and region_providers restrict the limits that are checked.
+// region_nodes and region_providers restrict the limits that are checked, and has_pv says whether the case has
+// rooftop solar.
 //
 //   pgo-driver flow CASE --out FILE [--open FILE] [--hours FILE] [--factors FILE] [--lines FILE] [--size MW]
 //       Iterated DistFlow (BatchFlow.cs) of one configuration over the hours. --open is a JSON list of the open
@@ -16,6 +17,12 @@
 //       whether it meets every limit of the region in every hour, its largest violation and the hour of it, and with
 //       per_hour the fit and the violation of every hour. A configuration that is not radial or leaves a bus
 //       unsupplied fails with violation 1e300 and hour -1.
+//   pgo-driver search CASE --out FILE [--budget FLOWS]
+//       The largest size of the new customer that a schedule of each level can host, found by search (Levels.cs,
+//       Search.cs, Capacity.cs). F is one configuration all year, S2 two configurations on two blocks of days, and H
+//       one configuration per hour. Writes per level the size, the smallest size at which the search failed, the
+//       switch actions, the losses, the schedule (as runs of configurations) and the hours it violates on a fresh
+//       evaluation, and the configurations of all schedules. --budget caps the flows of one search (default 2e6).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -32,7 +39,7 @@ namespace PgoDriver
 		{
 			if (args.Length < 2)
 			{
-				Console.Error.WriteLine("usage: pgo-driver flow|check CASE [--option value ...]");
+				Console.Error.WriteLine("usage: pgo-driver flow|check|search CASE [--option value ...]");
 				return 2;
 			}
 			var o = new Dictionary<string, string>();
@@ -56,6 +63,9 @@ namespace PgoDriver
 				case "check":
 					Check(g, loads, ReadRegion(g, dir));
 					return 0;
+				case "search":
+					File.WriteAllText(o["out"], Search(g, loads, ReadRegion(g, dir), HasPv(dir), g.OpenOf(start), o).ToString(Formatting.None));
+					break;
 				default:
 					Console.Error.WriteLine($"unknown command {args[0]}");
 					return 2;
@@ -84,6 +94,9 @@ namespace PgoDriver
 				Provider = g.Providers.Select(p => provs.Contains(g.BusNames[p])).ToArray(),
 			};
 		}
+
+		/// <summary>Whether case.json says the case has rooftop solar</summary>
+		static bool HasPv(string dir) => JObject.Parse(File.ReadAllText(Path.Combine(dir, "case.json")))["has_pv"].Value<bool>();
 
 		/// <summary>The flow command</summary>
 		static JObject Flow(Grid g, Loads loads, bool[] open, List<int> hours, double size, int[] seriesLines)
@@ -141,6 +154,45 @@ namespace PgoDriver
 				Console.Out.WriteLine(answer.ToString(Formatting.None));
 				Console.Out.Flush();
 			}
+		}
+
+		/// <summary>The search command</summary>
+		static JObject Search(Grid g, Loads loads, Region region, bool hasPv, bool[] start, Dictionary<string, string> o)
+		{
+			var opt = new SearchOptions();
+			if (o.TryGetValue("budget", out var b)) opt.Budget = long.Parse(b);
+			var lv = new Levels(g, loads, region, start, opt) { Log = m => Console.Error.WriteLine(m) };
+			lv.Run(hasPv);
+			// the configurations of all schedules, numbered in order of first use
+			var cfgs = new List<bool[]>(); var keys = new Dictionary<string, int>();
+			int Id(bool[] open) { var k = g.Key(open); if (!keys.TryGetValue(k, out int i)) { keys[k] = i = cfgs.Count; cfgs.Add(open); } return i; }
+			Id(start);
+			var levels = new JObject();
+			foreach (var r in lv.Result.Values)
+			{
+				var sch = r.Schedule;
+				var ids = sch.Schedule.Select(i => Id(r.Configs[i])).ToArray();
+				// runs of the schedule: [first hour, configuration] at every change
+				var runs = new JArray();
+				for (int t = 0; t < ids.Length; t++) if (t == 0 || ids[t] != ids[t - 1]) runs.Add(new JArray(t, ids[t]));
+				levels[r.Name] = new JObject
+				{
+					["size"] = r.Size, ["upper"] = double.IsInfinity(r.Upper) ? null : (JToken)r.Upper,
+					["actions"] = sch.Actions, ["changes"] = sch.Changes, ["loss_mwh"] = double.IsNaN(sch.LossMwh) ? null : (JToken)sch.LossMwh,
+					["days_switching_within"] = Enumerable.Range(0, ids.Length / 24).Count(d => Enumerable.Range(1, 23).Any(h => ids[d * 24 + h] != ids[d * 24])),
+					["violated_hours"] = lv.Violated(r.Name),
+					["runs"] = runs,
+				};
+			}
+			return new JObject
+			{
+				["normal_capacity"] = lv.NormalCapacity,
+				["levels"] = levels,
+				["configs"] = new JArray(cfgs.Select(c => new JArray(g.OpenNames(c)))),
+				["calls"] = new JArray(lv.Calls.Select(c => new JObject { ["level"] = c.level, ["size"] = c.size, ["found"] = new JArray(c.found), ["flows"] = c.flows })),
+				["flows"] = lv.Flows,
+				["options"] = JObject.FromObject(new { opt.Budget, Levels.RelTol }),
+			};
 		}
 	}
 }

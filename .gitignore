@@ -9,6 +9,8 @@ output/01_grids/*
 output/02_loads/*
 !output/02_loads/SHA256SUMS
 output/04_cases/tmp/
+output/05_search/logs/
+output/05_search/*.tmp-*
 output/instances/
 output/tmp/
 # patched PGO and the built driver (solver/build.sh)

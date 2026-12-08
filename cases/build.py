@@ -25,8 +25,8 @@ How a case is built
    switch. Only the region is written, and limits are checked only there.
 
 The written folder holds network.json and start.json (PGO's format), year.json and year.bin (P then Q in MW and Mvar,
-float32, hour major), and case.json (region nodes and providers, the open switches of c1 and c2). This is the input
-of pgo-driver.
+float32, hour major), and case.json (region nodes and providers, the open switches of c1 and c2, and whether the
+case has rooftop solar). This is the input of pgo-driver.
 """
 import copy
 import json
@@ -208,5 +208,5 @@ def write(spec, d):
     c1, c2 = c1c2(g, sp)
     names = lambda c: [g.line_ids[e] for e in sorted(c) if inside[e]]
     json.dump({"region_nodes": [g.node_ids[i] for i in np.where(keep)[0]], "region_providers": [g.node_ids[i] for i in g.region_providers],
-               "c1": names(c1), "c2": names(c2)}, open(d / "case.json", "w"))
+               "c1": names(c1), "c2": names(c2), "has_pv": bool(sp["pv_A"] > 0)}, open(d / "case.json", "w"))
     return info
