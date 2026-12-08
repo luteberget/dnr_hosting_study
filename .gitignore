@@ -1,0 +1,14 @@
+# raw_data holds downloads, only the checksums and the download script are in git
+raw_data/*
+!raw_data/README.md
+!raw_data/SHA256SUMS
+!raw_data/download.sh
+# built base data and temporary instances, only the code and the checksums are in git
+instances/base/
+instances/*/
+!instances/*.py
+# scratch files and logs of the solvers
+solver/tmp/
+seasonal_bound_solver/tmp/
+.venv/
+__pycache__/
