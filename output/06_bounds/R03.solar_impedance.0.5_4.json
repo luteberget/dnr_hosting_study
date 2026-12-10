@@ -2,15 +2,16 @@
  "id": "R03.solar_impedance.0.5_4",
  "checksum": "66341af37772a6cc3a02989a3c45977f4e5607a3b99436885a69d57790caa858",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 2.5368379741081863,
  "H": 2.9099015623188063,
  "lo": 2.5368379741081863,
- "hi": 2.574144332929248,
- "proven": 0.9000000000000005,
- "time_s": 452.7,
+ "hi": 2.545581651956873,
+ "failed": 2.5444391447179777,
+ "proven": 0.9766,
+ "time_s": 1263.1,
  "claims": [
   {
    "mw": 2.5375841012846077,
@@ -22,11 +23,12 @@
     1436
    ],
    "result": "no proof",
-   "exact_checks": 16,
+   "exact_checks": 34,
    "year_checks": 0,
-   "time_s": 313.95972323417664,
+   "time_s": 300.42620301246643,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.998,
    "iters": 1,
    "last": {
@@ -39,8 +41,8 @@
      59
     ],
     "status": 9,
-    "time_s": 303.5495641231537,
-    "rejected": 16,
+    "time_s": 295.41578102111816,
+    "rejected": 34,
     "result": "no proof"
    }
   },
@@ -56,9 +58,10 @@
    "result": "INFEASIBLE",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 28.90009117126465,
+   "time_s": 20.006397008895874,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.9,
    "iters": 1,
    "last": {
@@ -71,7 +74,175 @@
      59
     ],
     "status": 3,
-    "time_s": 7.81083607673645,
+    "time_s": 6.5084991455078125,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.5558642171069277,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1423,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 45.29215693473816,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.949,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1423,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 7.503000974655151,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.546724159195768,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1423,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 52.31504583358765,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9735,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1423,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 17.552881002426147,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.5421541302401875,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1423,
+    1436
+   ],
+   "result": "no proof",
+   "exact_checks": 26,
+   "year_checks": 0,
+   "time_s": 300.3437349796295,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9858,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1423,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 9,
+    "time_s": 295.9450349807739,
+    "rejected": 26,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 2.5444391447179777,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1423,
+    1436
+   ],
+   "result": "no proof",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 300.3313055038452,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9796,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1423,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 9,
+    "time_s": 296.56734108924866,
+    "rejected": 0,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 2.545581651956873,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1423,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 60.25103831291199,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9766,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1423,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 8.617675065994263,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3

@@ -2,19 +2,21 @@
  "id": "R21.transformer.1.1",
  "checksum": "b39c2b42b1efcf3da55bb79d6e6ea10715049da184b32e4946e49b715ddc5248",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 2.242414373391198,
  "H": 2.305437520373406,
  "lo": 2.2487166880894187,
- "hi": 2.25817016013675,
- "proven": 0.7500000000000036,
- "time_s": 88.3,
+ "hi": 2.2490121090908977,
+ "failed": 2.2487166880894187,
+ "proven": 0.8953,
+ "time_s": 315.1,
  "claims": [
   {
    "mw": 2.2425404196851626,
    "result": "the seasonal schedule of the search fits",
+   "step": "share",
    "share": 0.998,
    "iters": 0,
    "last": {}
@@ -22,6 +24,7 @@
   {
    "mw": 2.2487166880894187,
    "result": "the seasonal schedule of the search fits",
+   "step": "share",
    "share": 0.9,
    "iters": 0,
    "last": {}
@@ -38,9 +41,10 @@
    "result": "INFEASIBLE",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 41.01843571662903,
+   "time_s": 42.149720668792725,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.75,
    "iters": 1,
    "last": {
@@ -53,7 +57,177 @@
      35
     ],
     "status": 3,
-    "time_s": 1.6398088932037354,
+    "time_s": 1.656919002532959,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.253443424113084,
+   "days": [
+    35
+   ],
+   "start_hours": [
+    847,
+    858
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 14.954169034957886,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.825,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     847,
+     858
+    ],
+    "days": [
+     35
+    ],
+    "status": 3,
+    "time_s": 1.364283800125122,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.2510800561012516,
+   "days": [
+    35
+   ],
+   "start_hours": [
+    847,
+    858
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 9.151916265487671,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.8625,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     847,
+     858
+    ],
+    "days": [
+     35
+    ],
+    "status": 3,
+    "time_s": 1.6057078838348389,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.249898372095335,
+   "days": [
+    35
+   ],
+   "start_hours": [
+    847,
+    858
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 9.194972038269043,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.8813,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     847,
+     858
+    ],
+    "days": [
+     35
+    ],
+    "status": 3,
+    "time_s": 1.603161096572876,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.249307530092377,
+   "days": [
+    35
+   ],
+   "start_hours": [
+    847,
+    858
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 29.41420030593872,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.8906,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     847,
+     858
+    ],
+    "days": [
+     35
+    ],
+    "status": 3,
+    "time_s": 1.3905060291290283,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.2490121090908977,
+   "days": [
+    35
+   ],
+   "start_hours": [
+    847,
+    858
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 63.71419548988342,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.8953,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     847,
+     858
+    ],
+    "days": [
+     35
+    ],
+    "status": 3,
+    "time_s": 56.31228518486023,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3

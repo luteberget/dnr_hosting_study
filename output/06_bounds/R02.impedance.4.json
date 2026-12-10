@@ -2,15 +2,16 @@
  "id": "R02.impedance.4",
  "checksum": "86c5ec32af1342e5a7f61c8aa652646d9f8ab010b4b7cfc17d8f2943912dff53",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 0.21450914262149232,
  "H": 0.7099166471449436,
  "lo": 0.21450914262149232,
- "hi": 0.26404989307383747,
- "proven": 0.9,
- "time_s": 367.5,
+ "hi": 0.2185343285957454,
+ "failed": 0.21701714311314232,
+ "proven": 0.9919,
+ "time_s": 738.5,
  "claims": [
   {
    "mw": 0.21549995763053925,
@@ -22,11 +23,12 @@
     1412
    ],
    "result": "no proof",
-   "exact_checks": 18,
+   "exact_checks": 29,
    "year_checks": 0,
-   "time_s": 300.49022698402405,
+   "time_s": 300.3291025161743,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.998,
    "iters": 1,
    "last": {
@@ -39,8 +41,8 @@
      58
     ],
     "status": 9,
-    "time_s": 294.1613199710846,
-    "rejected": 18,
+    "time_s": 298.1905109882355,
+    "rejected": 29,
     "result": "no proof"
    }
   },
@@ -56,9 +58,10 @@
    "result": "INFEASIBLE",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 16.490371704101562,
+   "time_s": 8.024821043014526,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.9,
    "iters": 1,
    "last": {
@@ -71,10 +74,179 @@
      58
     ],
     "status": 3,
-    "time_s": 5.718109846115112,
+    "time_s": 4.565640926361084,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3
+   }
+  },
+  {
+   "mw": 0.23977492535218836,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 9.07978630065918,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.949,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 4.745201110839844,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 0.2276374414913638,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 9.013739347457886,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9735,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 4.780663013458252,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 0.22156869956095154,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 17.73185658454895,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9858,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 4.3458991050720215,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 0.2185343285957454,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 27.91851234436035,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9919,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 4.444763898849487,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 0.21701714311314232,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "no proof",
+   "exact_checks": 47,
+   "year_checks": 0,
+   "time_s": 300.2776277065277,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9949,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 9,
+    "time_s": 298.44607496261597,
+    "rejected": 47,
+    "result": "no proof"
    }
   }
  ]

@@ -2,19 +2,21 @@
  "id": "B03.solar.0.95",
  "checksum": "75b03e53e9f8086a1388ad346dd9e99319c468f6811a1b3f5aaffaab4dfce35a",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 2.208729393367385,
  "H": 3.1263746901068985,
  "lo": 2.2105646839608637,
- "hi": 2.300493923041336,
- "proven": 0.9,
- "time_s": 52.7,
+ "hi": 2.2133749726821286,
+ "failed": 2.2105646839608637,
+ "proven": 0.9949,
+ "time_s": 215.1,
  "claims": [
   {
    "mw": 2.2105646839608637,
    "result": "the seasonal schedule of the search fits",
+   "step": "share",
    "share": 0.998,
    "iters": 0,
    "last": {}
@@ -33,9 +35,10 @@
    "result": "INFEASIBLE",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 8.56886601448059,
+   "time_s": 6.4133241176605225,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.9,
    "iters": 1,
    "last": {
@@ -50,7 +53,191 @@
      59
     ],
     "status": 3,
-    "time_s": 1.1538310050964355,
+    "time_s": 1.107637882232666,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.2555293035011,
+   "days": [
+    58,
+    59
+   ],
+   "start_hours": [
+    1392,
+    1424,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 6.5587317943573,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.949,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1392,
+     1424,
+     1436
+    ],
+    "days": [
+     58,
+     59
+    ],
+    "status": 3,
+    "time_s": 1.5067479610443115,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.233046993730982,
+   "days": [
+    58,
+    59
+   ],
+   "start_hours": [
+    1392,
+    1424,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 6.415008544921875,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9735,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1392,
+     1424,
+     1436
+    ],
+    "days": [
+     58,
+     59
+    ],
+    "status": 3,
+    "time_s": 1.1281049251556396,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.2218058388459228,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1416,
+    1424,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 7.085852384567261,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9858,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1416,
+     1424,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 1.2561218738555908,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.2161852614033934,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1416,
+    1424,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 7.289798974990845,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9919,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1416,
+     1424,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 1.0950820446014404,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.2133749726821286,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1416,
+    1424,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 7.448742628097534,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9949,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1416,
+     1424,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 1.2107939720153809,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3

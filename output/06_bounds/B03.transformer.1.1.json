@@ -2,15 +2,16 @@
  "id": "B03.transformer.1.1",
  "checksum": "b3b30c11692510b9b8c043e60b84217942896ce131994453ea980637b4235225",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 2.1093080103154374,
  "H": 3.023120005065769,
  "lo": 2.1093080103154374,
  "hi": 2.111135634304938,
- "proven": 0.9980000000000001,
- "time_s": 299.0,
+ "failed": 2.1093080103154374,
+ "proven": 0.998,
+ "time_s": 268.4,
  "claims": [
   {
    "mw": 2.111135634304938,
@@ -25,9 +26,10 @@
    "result": "INFEASIBLE",
    "exact_checks": 26,
    "year_checks": 4,
-   "time_s": 261.69050121307373,
+   "time_s": 240.087411403656,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.998,
    "iters": 4,
    "last": {
@@ -46,7 +48,7 @@
      59
     ],
     "status": 3,
-    "time_s": 19.819443941116333,
+    "time_s": 21.5734920501709,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3

@@ -2,19 +2,21 @@
  "id": "R03.offset.8h",
  "checksum": "1927146848e34723391eead300f9a2e814805f79b0b39aab8fc590436ee6014a",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 1.7344414625031732,
  "H": 1.8773812278729023,
- "lo": 1.7347273420339127,
- "hi": 1.7487354390401462,
- "proven": 0.8999999999999997,
- "time_s": 60.7,
+ "lo": 1.7351650950653574,
+ "hi": 1.7356028480968022,
+ "failed": 1.7351650950653574,
+ "proven": 0.9919,
+ "time_s": 132.1,
  "claims": [
   {
    "mw": 1.7347273420339127,
    "result": "the seasonal schedule of the search fits",
+   "step": "share",
    "share": 0.998,
    "iters": 0,
    "last": {}
@@ -31,9 +33,10 @@
    "result": "INFEASIBLE",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 12.626691818237305,
+   "time_s": 4.4915525913238525,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.9,
    "iters": 1,
    "last": {
@@ -46,10 +49,195 @@
      59
     ],
     "status": 3,
-    "time_s": 1.5649011135101318,
+    "time_s": 0.7430760860443115,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3
+   }
+  },
+  {
+   "mw": 1.7417313905370295,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1429,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 11.590816020965576,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.949,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1429,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 2.8057608604431152,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 1.738229366285471,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1429,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 14.711369752883911,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9735,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1429,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 2.6246540546417236,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 1.7364783541596918,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1429,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 12.754652976989746,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9858,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1429,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 1.9865138530731201,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 1.7356028480968022,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1429,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 13.64720892906189,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9919,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1429,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 3.1789159774780273,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 1.7351650950653574,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1429,
+    1436
+   ],
+   "result": "configuration meets the limits",
+   "exact_checks": 1,
+   "year_checks": 1,
+   "time_s": 18.250698566436768,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9949,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1429,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 11,
+    "time_s": 14.044384956359863,
+    "rejected": 0,
+    "result": "configuration meets the limits",
+    "open": [
+     [
+      "elbswitch(r:udt15646-udt20799)u_82862",
+      "elbswitch(r:udt17644-udt20429)u_82854",
+      "elbswitch(r:udt20436-udt3355)u_82893",
+      "goab_disswitch(r:udt18371-udt5404)u_85186",
+      "padswitch(r:udt1237-udt16403)u_74986",
+      "padswitch(r:udt1619-udt20613)u_66233",
+      "padswitch(r:udt16635-udt18882)u_66070",
+      "padswitch(r:udt20472-udt20541)u_82903",
+      "sb10_uhs12_1247_307",
+      "sb10_uhs12_1247_309",
+      "sb8_uhs1_1247_404",
+      "sb8_uhs1_1247_72"
+     ]
+    ]
    }
   }
  ]

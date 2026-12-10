@@ -2,15 +2,16 @@
  "id": "R08.swing.0.5",
  "checksum": "b5921cef054bc5a54c24d6e3bcc693839b30ce9b6fc5cd31c05f5ae30753d0bd",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 0.24854270300537237,
  "H": 0.4159492594687298,
  "lo": 0.24854270300537237,
  "hi": 0.24887751611829909,
+ "failed": 0.24854270300537237,
  "proven": 0.998,
- "time_s": 86.6,
+ "time_s": 46.1,
  "claims": [
   {
    "mw": 0.24887751611829909,
@@ -25,9 +26,10 @@
    "result": "INFEASIBLE",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 25.483392238616943,
+   "time_s": 15.58631420135498,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.998,
    "iters": 1,
    "last": {
@@ -41,7 +43,7 @@
      58
     ],
     "status": 3,
-    "time_s": 4.76520299911499,
+    "time_s": 3.1523139476776123,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3

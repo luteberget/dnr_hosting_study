@@ -2,19 +2,21 @@
  "id": "B04.solar_impedance.0.95_4",
  "checksum": "0472608f4469a10a559ea36b0629272d0f2cf596e7ec4781af908cf241ca6eec",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 2.1033179752362257,
  "H": 2.1796246167799342,
  "lo": 2.179472003496847,
  "hi": null,
+ "failed": 2.179472003496847,
  "proven": null,
- "time_s": 66.7,
+ "time_s": 104.9,
  "claims": [
   {
    "mw": 2.103470588519313,
    "result": "the seasonal schedule of the search fits",
+   "step": "share",
    "share": 0.998,
    "iters": 0,
    "last": {}
@@ -22,6 +24,7 @@
   {
    "mw": 2.1109486393905965,
    "result": "a seasonal schedule of two searched configurations fits",
+   "step": "share",
    "share": 0.9,
    "iters": 0,
    "last": {}
@@ -29,6 +32,7 @@
   {
    "mw": 2.122394635622153,
    "result": "a seasonal schedule of two searched configurations fits",
+   "step": "share",
    "share": 0.75,
    "iters": 0,
    "last": {}
@@ -36,6 +40,7 @@
   {
    "mw": 2.14147129600808,
    "result": "a seasonal schedule of two searched configurations fits",
+   "step": "share",
    "share": 0.5,
    "iters": 0,
    "last": {}
@@ -43,6 +48,7 @@
   {
    "mw": 2.160547956394007,
    "result": "a seasonal schedule of two searched configurations fits",
+   "step": "share",
    "share": 0.25,
    "iters": 0,
    "last": {}
@@ -50,6 +56,7 @@
   {
    "mw": 2.179472003496847,
    "result": "a seasonal schedule of two searched configurations fits",
+   "step": "share",
    "share": 0.002,
    "iters": 0,
    "last": {}

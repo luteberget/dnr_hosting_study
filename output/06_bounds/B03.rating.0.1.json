@@ -2,15 +2,16 @@
  "id": "B03.rating.0.1",
  "checksum": "cd34414b7b9f845d5e737c6dca85c09cc392c920e048a65821ede33fbf20df6e",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 2.1093080103154374,
  "H": 3.023120005065769,
  "lo": 2.1093080103154374,
  "hi": 2.111135634304938,
- "proven": 0.9980000000000001,
- "time_s": 314.7,
+ "failed": 2.1093080103154374,
+ "proven": 0.998,
+ "time_s": 258.3,
  "claims": [
   {
    "mw": 2.111135634304938,
@@ -23,11 +24,12 @@
     1436
    ],
    "result": "INFEASIBLE",
-   "exact_checks": 24,
-   "year_checks": 3,
-   "time_s": 293.2858226299286,
+   "exact_checks": 23,
+   "year_checks": 2,
+   "time_s": 242.7494637966156,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.998,
    "iters": 4,
    "last": {
@@ -46,7 +48,7 @@
      59
     ],
     "status": 3,
-    "time_s": 10.025556087493896,
+    "time_s": 11.335494995117188,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3

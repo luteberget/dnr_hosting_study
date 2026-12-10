@@ -2,19 +2,21 @@
  "id": "R17.impedance.2",
  "checksum": "43160252f375ab3977eded4e402f1b9440c8b1a0097c657f64670e9ee3d2d9b2",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 3.9044557670964695,
  "H": 4.197463710573837,
  "lo": 3.933756561444206,
  "hi": null,
+ "failed": 4.196877694686882,
  "proven": null,
- "time_s": 1631.7,
+ "time_s": 1376.5,
  "claims": [
   {
    "mw": 3.905041782983424,
    "result": "the seasonal schedule of the search fits",
+   "step": "share",
    "share": 0.998,
    "iters": 0,
    "last": {}
@@ -22,6 +24,7 @@
   {
    "mw": 3.933756561444206,
    "result": "a seasonal schedule of two searched configurations fits",
+   "step": "share",
    "share": 0.9,
    "iters": 0,
    "last": {}
@@ -40,9 +43,10 @@
    "result": "no proof",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 302.2897312641144,
+   "time_s": 301.66938376426697,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.75,
    "iters": 1,
    "last": {
@@ -57,7 +61,7 @@
      277
     ],
     "status": 9,
-    "time_s": 285.6784360408783,
+    "time_s": 294.75467896461487,
     "rejected": 0,
     "result": "no proof"
    }
@@ -76,9 +80,10 @@
    "result": "no proof",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 302.1864686012268,
+   "time_s": 301.6804873943329,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.5,
    "iters": 1,
    "last": {
@@ -93,7 +98,7 @@
      277
     ],
     "status": 9,
-    "time_s": 282.757043838501,
+    "time_s": 294.5766279697418,
     "rejected": 0,
     "result": "no proof"
    }
@@ -112,9 +117,10 @@
    "result": "no proof",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 302.22919726371765,
+   "time_s": 301.65876817703247,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.25,
    "iters": 1,
    "last": {
@@ -129,7 +135,7 @@
      277
     ],
     "status": 9,
-    "time_s": 277.0438220500946,
+    "time_s": 295.118488073349,
     "rejected": 0,
     "result": "no proof"
    }
@@ -148,9 +154,10 @@
    "result": "no proof",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 302.2860357761383,
+   "time_s": 301.7250277996063,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.002,
    "iters": 1,
    "last": {
@@ -165,7 +172,7 @@
      277
     ],
     "status": 9,
-    "time_s": 286.47184109687805,
+    "time_s": 294.0286920070648,
     "rejected": 0,
     "result": "no proof"
    }

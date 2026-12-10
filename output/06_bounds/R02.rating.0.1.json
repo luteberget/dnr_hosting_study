@@ -2,19 +2,21 @@
  "id": "R02.rating.0.1",
  "checksum": "256098893b38284a49e78c9961a7bdfe96cfc7fc0c485cd1a4ba2ede81f27dd0",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 0.5673821494608944,
  "H": 0.5968800668457979,
- "lo": 0.5674411452956641,
- "hi": 0.5703319411993847,
- "proven": 0.9000000000000015,
- "time_s": 41.4,
+ "lo": 0.5684348563875681,
+ "hi": 0.5685251937595593,
+ "failed": 0.5684348563875681,
+ "proven": 0.9613,
+ "time_s": 55.1,
  "claims": [
   {
    "mw": 0.5674411452956641,
    "result": "the seasonal schedule of the search fits",
+   "step": "share",
    "share": 0.998,
    "iters": 0,
    "last": {}
@@ -31,9 +33,10 @@
    "result": "INFEASIBLE",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 5.664378881454468,
+   "time_s": 2.008221387863159,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.9,
    "iters": 1,
    "last": {
@@ -46,11 +49,103 @@
      58
     ],
     "status": 3,
-    "time_s": 0.23034095764160156,
+    "time_s": 0.09939312934875488,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3
    }
+  },
+  {
+   "mw": 0.5688865432475244,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 2.022644281387329,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.949,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 0.11600804328918457,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 0.5681638442715943,
+   "result": "the seasonal schedule of the search fits",
+   "step": "bisect",
+   "share": 0.9735,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 0.5685251937595593,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 6.459944725036621,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9613,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 4.1070380210876465,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 0.5683445190155768,
+   "result": "the seasonal schedule of the search fits",
+   "step": "bisect",
+   "share": 0.9674,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 0.5684348563875681,
+   "result": "the seasonal schedule of the search fits",
+   "step": "bisect",
+   "share": 0.9643,
+   "iters": 0,
+   "last": {}
   }
  ]
 }

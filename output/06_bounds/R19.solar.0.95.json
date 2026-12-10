@@ -2,15 +2,16 @@
  "id": "R19.solar.0.95",
  "checksum": "5eeb45c306880dd706e57191b90320166de0df668e41aeb8d317dfefc9b63da2",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 0.706795515548904,
  "H": 1.5459746359423419,
  "lo": 0.706795515548904,
  "hi": 0.7084738737896908,
+ "failed": 0.706795515548904,
  "proven": 0.998,
- "time_s": 47.0,
+ "time_s": 52.4,
  "claims": [
   {
    "mw": 0.7084738737896908,
@@ -24,9 +25,10 @@
    "result": "INFEASIBLE",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 16.894875526428223,
+   "time_s": 17.988336086273193,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.998,
    "iters": 1,
    "last": {
@@ -39,7 +41,7 @@
      58
     ],
     "status": 3,
-    "time_s": 6.625720977783203,
+    "time_s": 7.179934978485107,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3

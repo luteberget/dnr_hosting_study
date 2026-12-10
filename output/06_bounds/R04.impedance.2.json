@@ -2,19 +2,21 @@
  "id": "R04.impedance.2",
  "checksum": "d91f0394c1e7b1405df84410576c1c41056bb2d08228a7679ea00afea7734bf4",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 2.52321031354984,
  "H": 2.587969506615288,
- "lo": 2.523339831935971,
- "hi": 2.5296862328563847,
- "proven": 0.900000000000002,
- "time_s": 66.2,
+ "lo": 2.5245297821085484,
+ "hi": 2.524728107137311,
+ "failed": 2.5245297821085484,
+ "proven": 0.9766,
+ "time_s": 511.5,
  "claims": [
   {
    "mw": 2.523339831935971,
    "result": "the seasonal schedule of the search fits",
+   "step": "share",
    "share": 0.998,
    "iters": 0,
    "last": {}
@@ -31,9 +33,10 @@
    "result": "INFEASIBLE",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 35.72784090042114,
+   "time_s": 14.464333295822144,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.9,
    "iters": 1,
    "last": {
@@ -46,7 +49,166 @@
      34
     ],
     "status": 3,
-    "time_s": 11.784747123718262,
+    "time_s": 5.710659027099609,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.5265130323961777,
+   "days": [
+    34
+   ],
+   "start_hours": [
+    826,
+    834
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 109.23063325881958,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.949,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     826,
+     834
+    ],
+    "days": [
+     34
+    ],
+    "status": 3,
+    "time_s": 5.374461889266968,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.5249264321660743,
+   "days": [
+    34
+   ],
+   "start_hours": [
+    826,
+    834
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 61.489399671554565,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9735,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     826,
+     834
+    ],
+    "days": [
+     34
+    ],
+    "status": 3,
+    "time_s": 9.22371506690979,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  },
+  {
+   "mw": 2.5241331320510225,
+   "result": "the seasonal schedule of the search fits",
+   "step": "bisect",
+   "share": 0.9858,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 2.5245297821085484,
+   "days": [
+    34
+   ],
+   "start_hours": [
+    826,
+    834
+   ],
+   "result": "configuration meets the limits",
+   "exact_checks": 3,
+   "year_checks": 2,
+   "time_s": 19.13599443435669,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9796,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     826,
+     834
+    ],
+    "days": [
+     34
+    ],
+    "status": 11,
+    "time_s": 17.36213707923889,
+    "rejected": 1,
+    "result": "configuration meets the limits",
+    "open": [
+     [
+      "elbswitch(r:udt15646-udt20799)u_82862",
+      "elbswitch(r:udt17644-udt20429)u_82854",
+      "goab_disswitch(r:udt15428-udt20412)u_85865",
+      "goab_disswitch(r:udt16906-udt20705)u_85415",
+      "padswitch(r:udt1223-udt18001)u_82750",
+      "padswitch(r:udt16635-udt20241)u_66135",
+      "padswitch(r:udt17421-udt17607)u_65649",
+      "padswitch(r:udt18803-udt956)u_66230",
+      "sb10_uhs12_1247_306",
+      "sb10_uhs12_1247_308",
+      "sb8_uhs1_1247_404",
+      "sb8_uhs1_1247_72"
+     ]
+    ]
+   }
+  },
+  {
+   "mw": 2.524728107137311,
+   "days": [
+    34
+   ],
+   "start_hours": [
+    826,
+    834
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 262.7083592414856,
+   "threads": 1,
+   "tl": 300,
+   "step": "bisect",
+   "share": 0.9766,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     826,
+     834
+    ],
+    "days": [
+     34
+    ],
+    "status": 3,
+    "time_s": 20.09973406791687,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3

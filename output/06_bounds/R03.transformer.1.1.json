@@ -2,15 +2,16 @@
  "id": "R03.transformer.1.1",
  "checksum": "5c0cc39fe4c54d06e97d48967d6a0146a861b2f91a67fc925519f6af9e276e66",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 1.7346333360812785,
  "H": 2.3585867021527305,
  "lo": 1.7346333360812785,
  "hi": 1.7358812428134214,
+ "failed": 1.7346333360812785,
  "proven": 0.998,
- "time_s": 39.6,
+ "time_s": 38.9,
  "claims": [
   {
    "mw": 1.7358812428134214,
@@ -24,9 +25,10 @@
    "result": "INFEASIBLE",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 17.28285312652588,
+   "time_s": 16.675437927246094,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.998,
    "iters": 1,
    "last": {
@@ -39,7 +41,7 @@
      59
     ],
     "status": 3,
-    "time_s": 5.728435039520264,
+    "time_s": 5.521882057189941,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3

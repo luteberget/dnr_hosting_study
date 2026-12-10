@@ -2,15 +2,16 @@
  "id": "R19.impedance.2",
  "checksum": "d990c441e1d8f9b6a0d3ba0202aa50e74cc86d9c41547b98ae342b6101ba4104",
  "code": {
-  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "commit": "685e7b8adf4f29497a016f32518319a613973529",
   "changed": false
  },
  "S2": 0.693870341016333,
  "H": 1.3279814352890764,
  "lo": 0.693870341016333,
  "hi": 0.6951385632048785,
+ "failed": 0.693870341016333,
  "proven": 0.998,
- "time_s": 50.4,
+ "time_s": 40.6,
  "claims": [
   {
    "mw": 0.6951385632048785,
@@ -24,9 +25,10 @@
    "result": "INFEASIBLE",
    "exact_checks": 0,
    "year_checks": 0,
-   "time_s": 18.764300107955933,
+   "time_s": 15.916195154190063,
    "threads": 1,
    "tl": 300,
+   "step": "share",
    "share": 0.998,
    "iters": 1,
    "last": {
@@ -39,7 +41,7 @@
      58
     ],
     "status": 3,
-    "time_s": 5.613384008407593,
+    "time_s": 4.763435125350952,
     "rejected": 0,
     "result": "INFEASIBLE",
     "confirm_status": 3
