@@ -1,0 +1,56 @@
+{
+ "id": "R21.impedance.4",
+ "checksum": "fcd5539135ff39968274505542739e8181f89b7f1d85fda24ba15cdc183385db",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 3.7515453091260524,
+ "H": 4.244436205471231,
+ "lo": 3.752531090918743,
+ "hi": 3.8008343987605704,
+ "proven": 0.8999999999999997,
+ "time_s": 130.0,
+ "claims": [
+  {
+   "mw": 3.752531090918743,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 3.8008343987605704,
+   "days": [
+    35
+   ],
+   "start_hours": [
+    847,
+    858
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 61.56676483154297,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     847,
+     858
+    ],
+    "days": [
+     35
+    ],
+    "status": 3,
+    "time_s": 33.893152952194214,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

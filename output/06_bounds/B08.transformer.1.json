@@ -1,0 +1,101 @@
+{
+ "id": "B08.transformer.1",
+ "checksum": "92408318f664c809258e245d041b989c3513ebe4c532229461ba8a9fb4d457a8",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 1.4611916425511726,
+ "H": 1.8088220366474907,
+ "lo": 1.4611916425511726,
+ "hi": 1.4959546819608045,
+ "proven": 0.8999999999999998,
+ "time_s": 555.2,
+ "claims": [
+  {
+   "mw": 1.4618869033393653,
+   "days": [
+    35,
+    58,
+    59,
+    347
+   ],
+   "start_hours": [
+    847,
+    1410,
+    1423,
+    8345
+   ],
+   "result": "no proof",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 301.57060861587524,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.998,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     847,
+     1410,
+     1423,
+     8345
+    ],
+    "days": [
+     35,
+     58,
+     59,
+     347
+    ],
+    "status": 9,
+    "time_s": 287.6708288192749,
+    "rejected": 0,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 1.4959546819608045,
+   "days": [
+    35,
+    58,
+    59,
+    347
+   ],
+   "start_hours": [
+    847,
+    1410,
+    1423,
+    8345
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 196.47156739234924,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     847,
+     1410,
+     1423,
+     8345
+    ],
+    "days": [
+     35,
+     58,
+     59,
+     347
+    ],
+    "status": 3,
+    "time_s": 16.010451078414917,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

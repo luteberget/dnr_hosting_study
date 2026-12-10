@@ -1,0 +1,60 @@
+{
+ "id": "B03.rating.0.75",
+ "checksum": "df6d2490dd3247bfbf01922eb2eaab73a62e6b07e7248b180cd40409acc04d71",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 2.105136112162177,
+ "H": 2.947471968422509,
+ "lo": 2.106820783874698,
+ "hi": 2.1893696977882104,
+ "proven": 0.8999999999999999,
+ "time_s": 41.8,
+ "claims": [
+  {
+   "mw": 2.106820783874698,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 2.1893696977882104,
+   "days": [
+    56,
+    59
+   ],
+   "start_hours": [
+    1344,
+    1424,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 8.185579538345337,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1344,
+     1424,
+     1436
+    ],
+    "days": [
+     56,
+     59
+    ],
+    "status": 3,
+    "time_s": 1.7189860343933105,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

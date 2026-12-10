@@ -1,0 +1,133 @@
+{
+ "id": "B10.transformer.1.1",
+ "checksum": "17a82f0397543a3377a870db266b10301967772b22527ea885c3fb8c9e89a63f",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 2.285554664876295,
+ "H": 2.3824050575187403,
+ "lo": 2.28574836566158,
+ "hi": 2.333979861197518,
+ "proven": 0.4999999999999977,
+ "time_s": 906.2,
+ "claims": [
+  {
+   "mw": 2.28574836566158,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 2.2952397041405397,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1416,
+    1423,
+    1426,
+    1437
+   ],
+   "result": "no proof",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 300.00873494148254,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1416,
+     1423,
+     1426,
+     1437
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 16.581351041793823,
+    "rejected": 0,
+    "result": "no proof",
+    "confirm_status": 9
+   }
+  },
+  {
+   "mw": 2.3097672630369064,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1416,
+    1423,
+    1426,
+    1437
+   ],
+   "result": "no proof",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 302.02385354042053,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.75,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1416,
+     1423,
+     1426,
+     1437
+    ],
+    "days": [
+     59
+    ],
+    "status": 9,
+    "time_s": 290.6111569404602,
+    "rejected": 0,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 2.333979861197518,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1416,
+    1423,
+    1426,
+    1437
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 83.50058150291443,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.5,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1416,
+     1423,
+     1426,
+     1437
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 60.62863612174988,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

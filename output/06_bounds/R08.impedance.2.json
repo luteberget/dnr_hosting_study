@@ -1,0 +1,51 @@
+{
+ "id": "R08.impedance.2",
+ "checksum": "93ec2a10da1ece136167f85055f2c99aedb064e6f70b3b38bfda2c98f313f60e",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 0.269400995045156,
+ "H": 0.7332977184523227,
+ "lo": 0.269400995045156,
+ "hi": 0.27032878849197034,
+ "proven": 0.998,
+ "time_s": 243.2,
+ "claims": [
+  {
+   "mw": 0.27032878849197034,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1392,
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 182.8148090839386,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.998,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1392,
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 126.42237710952759,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

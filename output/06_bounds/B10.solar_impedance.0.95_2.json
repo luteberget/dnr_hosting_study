@@ -1,0 +1,126 @@
+{
+ "id": "B10.solar_impedance.0.95_2",
+ "checksum": "7187eb82be8128050db3dfe6f92d4e19f4165fd05b190a637b1b5044d5874595",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 2.199565440608303,
+ "H": 2.3066015625000005,
+ "lo": 2.1997795128520865,
+ "hi": 2.2530835015541517,
+ "proven": 0.5,
+ "time_s": 1079.2,
+ "claims": [
+  {
+   "mw": 2.1997795128520865,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 2.210269052797473,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1416,
+    1423,
+    1437
+   ],
+   "result": "no proof",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 301.7692778110504,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1416,
+     1423,
+     1437
+    ],
+    "days": [
+     59
+    ],
+    "status": 9,
+    "time_s": 284.9961450099945,
+    "rejected": 0,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 2.2263244710812273,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1416,
+    1423,
+    1437
+   ],
+   "result": "no proof",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 301.80248832702637,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.75,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1416,
+     1423,
+     1437
+    ],
+    "days": [
+     59
+    ],
+    "status": 9,
+    "time_s": 279.9992778301239,
+    "rejected": 0,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 2.2530835015541517,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1416,
+    1423,
+    1437
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 75.43704319000244,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.5,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1416,
+     1423,
+     1437
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 34.30314111709595,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

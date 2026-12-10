@@ -1,0 +1,121 @@
+{
+ "id": "B03.impedance.8",
+ "checksum": "251c18faf1ec6ec44fd6c8a43d197cbed7dfc0ebda219692c21e38f590917d6a",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 0.22190584461738666,
+ "H": 0.4814450009978258,
+ "lo": 0.22190584461738666,
+ "hi": 0.28679063371249647,
+ "proven": 0.7499999999999999,
+ "time_s": 731.3,
+ "claims": [
+  {
+   "mw": 0.22242492293014754,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "no proof",
+   "exact_checks": 6,
+   "year_checks": 4,
+   "time_s": 300.54911708831787,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.998,
+   "iters": 3,
+   "last": {
+    "iter": 2,
+    "hours": [
+     1352,
+     1400,
+     1412,
+     1416
+    ],
+    "days": [
+     56,
+     58,
+     59
+    ],
+    "status": 9,
+    "time_s": 237.28902387619019,
+    "rejected": 0,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 0.24785976025543058,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "no proof",
+   "exact_checks": 10,
+   "year_checks": 4,
+   "time_s": 300.7687201499939,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 3,
+   "last": {
+    "iter": 2,
+    "hours": [
+     1352,
+     1400,
+     1412,
+     1416
+    ],
+    "days": [
+     56,
+     58,
+     59
+    ],
+    "status": 9,
+    "time_s": 138.69492101669312,
+    "rejected": 2,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 0.28679063371249647,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 22.662474870681763,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.75,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 15.262769937515259,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

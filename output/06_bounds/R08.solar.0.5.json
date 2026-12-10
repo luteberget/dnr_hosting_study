@@ -1,0 +1,95 @@
+{
+ "id": "R08.solar.0.5",
+ "checksum": "5cc5d86e93f475fb91863c041b2256b4f04b6720a0aaab9ec585e736413d3c15",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 0.3941360534661256,
+ "H": 0.7815776420893346,
+ "lo": 0.39491093664337207,
+ "hi": 0.43288021232844653,
+ "proven": 0.8999999999999999,
+ "time_s": 168.5,
+ "claims": [
+  {
+   "mw": 0.39491093664337207,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1399,
+    1412
+   ],
+   "result": "configuration meets the limits",
+   "exact_checks": 2,
+   "year_checks": 2,
+   "time_s": 53.05887198448181,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.998,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1399,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 11,
+    "time_s": 39.189319133758545,
+    "rejected": 0,
+    "result": "configuration meets the limits",
+    "open": [
+     [
+      "elbswitch(r:udt10606-udt8711)u_82793",
+      "elbswitch(r:udt8894-udt9916)u_82773",
+      "goab_disswitch(r:udt14491-udt9540)u_85367",
+      "padswitch(r:udt10603-udt13593)u_82166",
+      "padswitch(r:udt3166-udt7406)u_80178",
+      "padswitch(r:udt4618-udt4627)u_82755",
+      "padswitch(r:udt5811-udt8962)u_82528",
+      "padswitch(r:udt8854-udt9921)u_79907",
+      "sb8_uhs17_1247_404",
+      "sb8_uhs17_1247_72"
+     ]
+    ]
+   }
+  },
+  {
+   "mw": 0.43288021232844653,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1399,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 15.274001836776733,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1399,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 0.4207470417022705,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

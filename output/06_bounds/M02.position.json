@@ -1,0 +1,58 @@
+{
+ "id": "M02.position",
+ "checksum": "88bc3b55b5bd7fb6b02b47532304cc8a5e7c08acdee062bbb113a257558c37ac",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 1.5647662644785911,
+ "H": 2.4320612782558304,
+ "lo": 1.5665008545061456,
+ "hi": 1.651495765856315,
+ "proven": 0.9000000000000001,
+ "time_s": 98.9,
+ "claims": [
+  {
+   "mw": 1.5665008545061456,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 1.651495765856315,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1392,
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 18.960876941680908,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1392,
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 2.2794249057769775,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

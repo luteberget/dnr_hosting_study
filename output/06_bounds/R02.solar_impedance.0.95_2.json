@@ -1,0 +1,56 @@
+{
+ "id": "R02.solar_impedance.0.95_2",
+ "checksum": "81fcff6ea78e0af9a1d0b807a8c5a038600872e73ef41becab3c5eb3761c68b9",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 0.5629345203557785,
+ "H": 0.6726981602043766,
+ "lo": 0.5631540476354757,
+ "hi": 0.5739108843406383,
+ "proven": 0.9000000000000001,
+ "time_s": 38.9,
+ "claims": [
+  {
+   "mw": 0.5631540476354757,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 0.5739108843406383,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 5.351111173629761,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 0.19356703758239746,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

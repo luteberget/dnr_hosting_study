@@ -1,0 +1,187 @@
+{
+ "id": "R10.solar_impedance.0.5_2",
+ "checksum": "ced456a06644150ec93ed749a683e5c9a16b87762cae279328dfc24f6612754e",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 0.6418226444053813,
+ "H": 1.0825835233790955,
+ "lo": 0.6418226444053813,
+ "hi": 0.9723933036356669,
+ "proven": 0.25000000000000006,
+ "time_s": 1841.1,
+ "claims": [
+  {
+   "mw": 0.6427041661633287,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1402,
+    1412
+   ],
+   "result": "no proof",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 300.0129954814911,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.998,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1402,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 195.96419620513916,
+    "rejected": 0,
+    "result": "no proof",
+    "confirm_status": 9
+   }
+  },
+  {
+   "mw": 0.6858987323027527,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1402,
+    1412
+   ],
+   "result": "no proof",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 301.43822598457336,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1402,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 9,
+    "time_s": 283.6535840034485,
+    "rejected": 0,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 0.7520128641488099,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1402,
+    1412
+   ],
+   "result": "no proof",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 300.0118386745453,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.75,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1402,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 56.83048915863037,
+    "rejected": 0,
+    "result": "no proof",
+    "confirm_status": 9
+   }
+  },
+  {
+   "mw": 0.8622030838922383,
+   "days": [
+    56,
+    58
+   ],
+   "start_hours": [
+    1351,
+    1364,
+    1412
+   ],
+   "result": "no proof",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 301.84372329711914,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.5,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1351,
+     1364,
+     1412
+    ],
+    "days": [
+     56,
+     58
+    ],
+    "status": 9,
+    "time_s": 286.70349311828613,
+    "rejected": 0,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 0.9723933036356669,
+   "days": [
+    56,
+    58
+   ],
+   "start_hours": [
+    1351,
+    1364,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 64.2739782333374,
+   "threads": 1,
+   "tl": 120.44532632827759,
+   "share": 0.25,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1351,
+     1364,
+     1412
+    ],
+    "days": [
+     56,
+     58
+    ],
+    "status": 3,
+    "time_s": 29.91260313987732,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

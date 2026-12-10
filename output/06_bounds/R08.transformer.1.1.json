@@ -1,0 +1,95 @@
+{
+ "id": "R08.transformer.1.1",
+ "checksum": "9bac6eaa73b0efa0e42b9065ff270014f1d047af37609a1eebcef49708cf4f10",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 0.3322479138039558,
+ "H": 0.7196924935842908,
+ "lo": 0.33302280296351644,
+ "hi": 0.3709923717819893,
+ "proven": 0.9,
+ "time_s": 189.7,
+ "claims": [
+  {
+   "mw": 0.33302280296351644,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "configuration meets the limits",
+   "exact_checks": 2,
+   "year_checks": 2,
+   "time_s": 45.11692833900452,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.998,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 11,
+    "time_s": 33.05887484550476,
+    "rejected": 0,
+    "result": "configuration meets the limits",
+    "open": [
+     [
+      "elbswitch(r:udt10606-udt8711)u_82793",
+      "elbswitch(r:udt8894-udt9916)u_82773",
+      "goab_disswitch(r:udt14491-udt9540)u_85367",
+      "padswitch(r:udt10603-udt13593)u_82166",
+      "padswitch(r:udt3123-udt7270)u_80188",
+      "padswitch(r:udt4618-udt4627)u_82755",
+      "padswitch(r:udt5811-udt8962)u_82528",
+      "padswitch(r:udt8854-udt9921)u_79907",
+      "sb8_uhs17_1247_405",
+      "sb8_uhs17_1247_72"
+     ]
+    ]
+   }
+  },
+  {
+   "mw": 0.3709923717819893,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 20.408661365509033,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 1.6650898456573486,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

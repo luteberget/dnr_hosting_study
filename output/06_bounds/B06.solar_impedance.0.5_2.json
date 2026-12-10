@@ -1,0 +1,65 @@
+{
+ "id": "B06.solar_impedance.0.5_2",
+ "checksum": "5d335cfd53484bba6f359f83ba69f04d46e24955bd9a0eea2f29c8c2e3b595ec",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 1.8139164941198285,
+ "H": 1.859734849921886,
+ "lo": 1.8184983297000343,
+ "hi": 1.825371083070343,
+ "proven": 0.7499999999999988,
+ "time_s": 51.0,
+ "claims": [
+  {
+   "mw": 1.8140081308314326,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 1.8184983297000343,
+   "result": "a seasonal schedule of two searched configurations fits",
+   "share": 0.9,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 1.825371083070343,
+   "days": [
+    56
+   ],
+   "start_hours": [
+    1344,
+    1352,
+    1364
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 8.788311243057251,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.75,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1344,
+     1352,
+     1364
+    ],
+    "days": [
+     56
+    ],
+    "status": 3,
+    "time_s": 1.3220558166503906,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

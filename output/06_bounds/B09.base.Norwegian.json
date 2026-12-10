@@ -1,0 +1,58 @@
+{
+ "id": "B09.base.Norwegian",
+ "checksum": "d44cc7358aca5f433031004d21ff60dfb769c2b9713fdf7cb392cd8efe327ab5",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 3.048995984946377,
+ "H": 3.1800067382897885,
+ "lo": 3.049258006453064,
+ "hi": 3.0620970602807183,
+ "proven": 0.8999999999999994,
+ "time_s": 223.9,
+ "claims": [
+  {
+   "mw": 3.049258006453064,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 3.0620970602807183,
+   "days": [
+    4
+   ],
+   "start_hours": [
+    96,
+    103,
+    105
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 186.97369289398193,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     96,
+     103,
+     105
+    ],
+    "days": [
+     4
+    ],
+    "status": 3,
+    "time_s": 4.871618032455444,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

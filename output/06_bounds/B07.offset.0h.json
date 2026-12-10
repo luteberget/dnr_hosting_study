@@ -1,0 +1,58 @@
+{
+ "id": "B07.offset.0h",
+ "checksum": "e7558e2fd77434b747086a437da5e71957dd5687497e05b2c8c1240bbe23991b",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 5.38005568615654,
+ "H": 5.88923760815258,
+ "lo": 5.3810740500005325,
+ "hi": 5.430973878356144,
+ "proven": 0.9,
+ "time_s": 160.0,
+ "claims": [
+  {
+   "mw": 5.3810740500005325,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 5.430973878356144,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1402,
+    1411,
+    1415
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 32.64268398284912,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1402,
+     1411,
+     1415
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 4.781440019607544,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

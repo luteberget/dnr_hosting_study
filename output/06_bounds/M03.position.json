@@ -1,0 +1,74 @@
+{
+ "id": "M03.position",
+ "checksum": "9f5f469dd1f7af7f664f3e5b3635f22ff4d3cee7c91e54df5d77ebcd9c8fac85",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 1.5882249779556805,
+ "H": 2.4685223331625443,
+ "lo": 1.5882249779556805,
+ "hi": 1.676254713476367,
+ "proven": 0.8999999999999999,
+ "time_s": 355.4,
+ "claims": [
+  {
+   "mw": 1.589985572666094,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1392,
+    1400,
+    1412
+   ],
+   "result": "time limit",
+   "exact_checks": 6,
+   "year_checks": 4,
+   "time_s": 271.51291608810425,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.998,
+   "iters": 3,
+   "last": {
+    "iter": 2,
+    "result": "time limit"
+   }
+  },
+  {
+   "mw": 1.676254713476367,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1392,
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 12.116410732269287,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1392,
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 1.1836309432983398,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

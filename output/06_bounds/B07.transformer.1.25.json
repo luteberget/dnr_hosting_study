@@ -1,0 +1,58 @@
+{
+ "id": "B07.transformer.1.25",
+ "checksum": "71ac9306f0992c6bc68c5d06ad58893191c82ca0f524776f550cfc2df21e9c3a",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 5.515323598053845,
+ "H": 5.669840867511901,
+ "lo": 5.515632632592761,
+ "hi": 5.5307753249996505,
+ "proven": 0.9000000000000011,
+ "time_s": 154.7,
+ "claims": [
+  {
+   "mw": 5.515632632592761,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 5.5307753249996505,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1399,
+    1401,
+    1402
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 39.45052456855774,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1399,
+     1401,
+     1402
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 5.052016973495483,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

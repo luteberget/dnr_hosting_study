@@ -1,0 +1,122 @@
+{
+ "id": "B03.solar_impedance.0.95_8",
+ "checksum": "312d433c39e25ee93c83ca9fbcd41ed1559ccb22d23aa62eee9a1af63e0d5f2a",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 0.22160860027410836,
+ "H": 0.5097487018609739,
+ "lo": 0.22160860027410836,
+ "hi": 0.2936436256708247,
+ "proven": 0.7500000000000001,
+ "time_s": 710.2,
+ "claims": [
+  {
+   "mw": 0.22218488047728208,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "no proof",
+   "exact_checks": 8,
+   "year_checks": 4,
+   "time_s": 300.54458117485046,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.998,
+   "iters": 3,
+   "last": {
+    "iter": 2,
+    "hours": [
+     848,
+     1400,
+     1412,
+     1416
+    ],
+    "days": [
+     35,
+     58,
+     59
+    ],
+    "status": 9,
+    "time_s": 54.90373396873474,
+    "rejected": 1,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 0.2504226104327949,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "no proof",
+   "exact_checks": 17,
+   "year_checks": 4,
+   "time_s": 300.89448070526123,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 4,
+   "last": {
+    "iter": 3,
+    "hours": [
+     848,
+     1399,
+     1400,
+     1412,
+     1416
+    ],
+    "days": [
+     35,
+     58,
+     59
+    ],
+    "status": 9,
+    "time_s": 168.6181468963623,
+    "rejected": 0,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 0.2936436256708247,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 18.064791202545166,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.75,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 11.374259948730469,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

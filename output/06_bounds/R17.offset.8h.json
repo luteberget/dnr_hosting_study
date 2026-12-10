@@ -1,0 +1,58 @@
+{
+ "id": "R17.offset.8h",
+ "checksum": "4452fff371cb97e48866202fa4b52cfed63ee35cc124f7893ca9160c3a0a1ff1",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 3.8838911426319345,
+ "H": 4.1915064825449,
+ "lo": 4.190891251865074,
+ "hi": null,
+ "proven": null,
+ "time_s": 449.7,
+ "claims": [
+  {
+   "mw": 3.88450637331176,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 3.914652676623231,
+   "result": "a seasonal schedule of two searched configurations fits",
+   "share": 0.9,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 3.960794977610176,
+   "result": "a seasonal schedule of two searched configurations fits",
+   "share": 0.75,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 4.037698812588418,
+   "result": "a seasonal schedule of two searched configurations fits",
+   "share": 0.5,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 4.114602647566659,
+   "result": "a seasonal schedule of two searched configurations fits",
+   "share": 0.25,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 4.190891251865074,
+   "result": "a seasonal schedule of two searched configurations fits",
+   "share": 0.002,
+   "iters": 0,
+   "last": {}
+  }
+ ]
+}

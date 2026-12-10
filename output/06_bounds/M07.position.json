@@ -1,0 +1,60 @@
+{
+ "id": "M07.position",
+ "checksum": "1230de11bbdf28b9c9c67cfa8ec9011f63341493ef998663265f7a508ccbc87c",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 3.2297929358562105,
+ "H": 3.3844487497055424,
+ "lo": 3.2301022474839094,
+ "hi": 3.245258517241144,
+ "proven": 0.8999999999999988,
+ "time_s": 170.8,
+ "claims": [
+  {
+   "mw": 3.2301022474839094,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 3.245258517241144,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1392,
+    1399,
+    1400,
+    1411
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 36.927650690078735,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1392,
+     1399,
+     1400,
+     1411
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 1.930145025253296,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

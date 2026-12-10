@@ -1,0 +1,58 @@
+{
+ "id": "B09.layers.ev0.3",
+ "checksum": "ce18584dd9a1ab1975771591c63aa10e740b392612ea8ea26268042bbefadce9",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 3.046883965211423,
+ "H": 3.1599238317593783,
+ "lo": 3.0471100449445188,
+ "hi": 3.0581879518662185,
+ "proven": 0.9000000000000004,
+ "time_s": 65.5,
+ "claims": [
+  {
+   "mw": 3.0471100449445188,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 3.0581879518662185,
+   "days": [
+    4
+   ],
+   "start_hours": [
+    96,
+    103,
+    105
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 18.943403005599976,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     96,
+     103,
+     105
+    ],
+    "days": [
+     4
+    ],
+    "status": 3,
+    "time_s": 4.749027967453003,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

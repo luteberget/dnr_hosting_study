@@ -1,0 +1,58 @@
+{
+ "id": "R17.swing.0.5",
+ "checksum": "23f8f552b900b02501d70a8646cd8ae449920e336c09f86fb9a99454c296b438",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 3.8670113228493275,
+ "H": 4.17825007079488,
+ "lo": 4.17762759329899,
+ "hi": null,
+ "proven": null,
+ "time_s": 438.0,
+ "claims": [
+  {
+   "mw": 3.8676338003452186,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 3.898135197643883,
+   "result": "a seasonal schedule of two searched configurations fits",
+   "share": 0.9,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 3.9448210098357155,
+   "result": "a seasonal schedule of two searched configurations fits",
+   "share": 0.75,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 4.0226306968221035,
+   "result": "a seasonal schedule of two searched configurations fits",
+   "share": 0.5,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 4.100440383808492,
+   "result": "a seasonal schedule of two searched configurations fits",
+   "share": 0.25,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 4.17762759329899,
+   "result": "a seasonal schedule of two searched configurations fits",
+   "share": 0.002,
+   "iters": 0,
+   "last": {}
+  }
+ ]
+}

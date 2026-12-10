@@ -1,0 +1,94 @@
+{
+ "id": "R09.transformer.1",
+ "checksum": "3837c4105ccd0432bac79f81d8afef01387dd2308e0e4b55e6bf7d7a0beb990e",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 0.4100447511565429,
+ "H": 0.44068546535005537,
+ "lo": 0.4101060325849299,
+ "hi": 0.417704929704921,
+ "proven": 0.7499999999999996,
+ "time_s": 406.2,
+ "claims": [
+  {
+   "mw": 0.4101060325849299,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 0.4131088225758941,
+   "days": [
+    35
+   ],
+   "start_hours": [
+    847,
+    848
+   ],
+   "result": "no proof",
+   "exact_checks": 18,
+   "year_checks": 2,
+   "time_s": 300.45680499076843,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 2,
+   "last": {
+    "iter": 1,
+    "hours": [
+     847,
+     848,
+     1412
+    ],
+    "days": [
+     35,
+     58
+    ],
+    "status": 9,
+    "time_s": 283.7349600791931,
+    "rejected": 8,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 0.417704929704921,
+   "days": [
+    35
+   ],
+   "start_hours": [
+    847,
+    848
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 5,
+   "year_checks": 3,
+   "time_s": 47.907042503356934,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.75,
+   "iters": 3,
+   "last": {
+    "iter": 2,
+    "hours": [
+     415,
+     847,
+     848,
+     1400
+    ],
+    "days": [
+     17,
+     35,
+     58
+    ],
+    "status": 3,
+    "time_s": 2.857614040374756,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

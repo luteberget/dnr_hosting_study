@@ -1,0 +1,49 @@
+{
+ "id": "R03.solar.0.5",
+ "checksum": "5f70ac32e82f8be0b12be475071eae4a97d97cd88e9d4e101333053b850d99e7",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 1.734028363128789,
+ "H": 2.5928162682707656,
+ "lo": 1.734028363128789,
+ "hi": 1.7357459389390728,
+ "proven": 0.9980000000000001,
+ "time_s": 57.8,
+ "claims": [
+  {
+   "mw": 1.7357459389390728,
+   "days": [
+    59
+   ],
+   "start_hours": [
+    1423,
+    1436
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 24.109421491622925,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.998,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1423,
+     1436
+    ],
+    "days": [
+     59
+    ],
+    "status": 3,
+    "time_s": 7.83615779876709,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

@@ -1,0 +1,125 @@
+{
+ "id": "B03.solar_impedance.0.95_4",
+ "checksum": "43bb5ef5fce56e32bb436c7b99853df1e29e6bc91eda93cda44b6c428317f63d",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 0.439197473927536,
+ "H": 1.0154145669803771,
+ "lo": 0.439197473927536,
+ "hi": 0.5832517471907462,
+ "proven": 0.75,
+ "time_s": 718.9,
+ "claims": [
+  {
+   "mw": 0.4403499081136416,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1399,
+    1400,
+    1412
+   ],
+   "result": "no proof",
+   "exact_checks": 2,
+   "year_checks": 2,
+   "time_s": 300.4794135093689,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.998,
+   "iters": 2,
+   "last": {
+    "iter": 1,
+    "hours": [
+     848,
+     1399,
+     1400,
+     1412
+    ],
+    "days": [
+     35,
+     58
+    ],
+    "status": 9,
+    "time_s": 270.96356081962585,
+    "rejected": 0,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 0.49681918323282004,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1399,
+    1400,
+    1412
+   ],
+   "result": "no proof",
+   "exact_checks": 6,
+   "year_checks": 3,
+   "time_s": 300.665411233902,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 3,
+   "last": {
+    "iter": 2,
+    "hours": [
+     848,
+     1399,
+     1400,
+     1412,
+     1416
+    ],
+    "days": [
+     35,
+     58,
+     59
+    ],
+    "status": 9,
+    "time_s": 44.370994091033936,
+    "rejected": 0,
+    "result": "no proof"
+   }
+  },
+  {
+   "mw": 0.5832517471907462,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1399,
+    1400,
+    1412
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 30.94421410560608,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.75,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1399,
+     1400,
+     1412
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 21.437273025512695,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}

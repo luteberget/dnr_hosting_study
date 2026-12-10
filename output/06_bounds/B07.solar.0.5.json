@@ -1,0 +1,58 @@
+{
+ "id": "B07.solar.0.5",
+ "checksum": "925cfdc83f5fd4285458a9b0d177ee092652c41bf27ea1f8ce216a96935b7f79",
+ "code": {
+  "commit": "15b0434ea09c9a9c10f862cedfc055bed3fd35f6",
+  "changed": false
+ },
+ "S2": 5.515747538546415,
+ "H": 5.670276685118507,
+ "lo": 5.516056596839559,
+ "hi": 5.531200453203624,
+ "proven": 0.8999999999999995,
+ "time_s": 116.2,
+ "claims": [
+  {
+   "mw": 5.516056596839559,
+   "result": "the seasonal schedule of the search fits",
+   "share": 0.998,
+   "iters": 0,
+   "last": {}
+  },
+  {
+   "mw": 5.531200453203624,
+   "days": [
+    58
+   ],
+   "start_hours": [
+    1399,
+    1401,
+    1402
+   ],
+   "result": "INFEASIBLE",
+   "exact_checks": 0,
+   "year_checks": 0,
+   "time_s": 38.62256193161011,
+   "threads": 1,
+   "tl": 300,
+   "share": 0.9,
+   "iters": 1,
+   "last": {
+    "iter": 0,
+    "hours": [
+     1399,
+     1401,
+     1402
+    ],
+    "days": [
+     58
+    ],
+    "status": 3,
+    "time_s": 3.765166997909546,
+    "rejected": 0,
+    "result": "INFEASIBLE",
+    "confirm_status": 3
+   }
+  }
+ ]
+}
