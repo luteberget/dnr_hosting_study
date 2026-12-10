@@ -15,8 +15,14 @@ What it does for one case
    so at least the share p of the increase from S2 to H is real. A claim without a proof goes on to the next share.
    A schedule of two seasons that hosts x (from the search, or found by the claim) shows the claim is false, and
    shares at or below x are skipped.
-3. Writes output/06_bounds/ID.json with S2, H, the smallest proven bound hi, the share proven (H - hi) / (H - S2), and
-   the claims, and the git commit of the code (with changed true if the code differed from it).
+3. Bisects between the first proof and the claim before it with the time the case has left. A proof at the middle
+   moves the proven end there. A claim that fails, because a schedule hosts the size or because the claim ran out of
+   time, moves the other end there. It stops when the two ends are within 0.5 % of H - S2.
+4. Writes output/06_bounds/ID.json with S2, H, the largest size lo a schedule of two seasons was found to host, the
+   smallest proven bound hi, the size failed where the bisection stopped below hi, the share proven
+   (H - hi) / (H - S2), the claims, and the git commit of the code (with changed true if the code differed from it).
+   A claim that ran out of time proves nothing either way, so failed can be below the true seasonal capacity. Only lo
+   and hi are bounds.
 
 A claim (proof.py) starts from the hours where the configurations of the searched seasonal schedule fail, and from
 the day where the best of the searched configurations fails worst. A claim may use 300 s and a case 1800 s, on one
@@ -36,6 +42,7 @@ from cases.paths import BOUNDS, SEARCH, code
 from .proof import Checker, prove, season_check, season_verdict
 
 SHARES = (0.998, 0.9, 0.75, 0.5, 0.25, 0.002)  # shares of H - S2 to prove, in the order tried
+TOL = 0.005                                    # the bisection stops when hi - failed is below TOL (H - S2)
 CLAIM_TL, CASE_TL = 300, 1800                  # time limit of one claim and of all the claims of one case (s)
 
 
@@ -118,26 +125,40 @@ def bounds(cid, log=print):
     if r is None:
         sys.exit(f"{cid} has no search result with H over S2")
     S2, H = r["levels"]["S2"]["size"], r["levels"]["H"]["size"]
-    lo, hi, claims, t0 = S2, None, [], time.time()
+    share = lambda x: round((H - x) / (H - S2), 4)
+    lo, hi, failed, claims, t0 = S2, None, S2, [], time.time()
+    left = lambda: CASE_TL - (time.time() - t0)
     with instance(cases()[cid], expect=r["checksum"]) as (d, checksum):
+
+        def attempt(x, step):
+            """The claim S2 < x, recorded. True if proven, and lo and failed move up if not"""
+            nonlocal lo, failed
+            rec = claim(d, r, x, min(CLAIM_TL, left()), log=log)
+            steps = rec.pop("steps", [])
+            claims.append(rec | {"step": step, "share": share(x), "iters": len(steps), "last": steps[-1] if steps else {}})
+            log(f"{cid} S2 < {x:.4f} ({step}, share {share(x)}): {rec['result']}")
+            if rec["result"] == "INFEASIBLE":
+                return True
+            if "fits" in rec["result"] or "meets" in rec["result"]:
+                lo = max(lo, x)
+            failed = max(failed, x)
+            return False
+
         for p in SHARES:
             x = H - p * (H - S2)
-            left = CASE_TL - (time.time() - t0)
             if x <= lo:
                 continue
-            if left < 60:
+            if left() < 60:
                 break
-            rec = claim(d, r, x, min(CLAIM_TL, left), log=log)
-            steps = rec.pop("steps", [])
-            claims.append(rec | {"share": p, "iters": len(steps), "last": steps[-1] if steps else {}})
-            log(f"{cid} S2 < {x:.4f} (share {p}): {rec['result']}")
-            if rec["result"] == "INFEASIBLE":
+            if attempt(x, "share"):
                 hi = x
                 break
-            if "fits" in rec["result"] or "meets" in rec["result"]:
-                lo = x
-    res = {"id": cid, "checksum": checksum, "code": code(), "S2": S2, "H": H, "lo": lo, "hi": hi,
-           "proven": None if hi is None else (H - hi) / (H - S2), "time_s": round(time.time() - t0, 1), "claims": claims}
+        while hi is not None and hi - failed > TOL * (H - S2) and left() >= 60:
+            x = (failed + hi) / 2
+            if attempt(x, "bisect"):
+                hi = x
+    res = {"id": cid, "checksum": checksum, "code": code(), "S2": S2, "H": H, "lo": lo, "hi": hi, "failed": failed,
+           "proven": None if hi is None else share(hi), "time_s": round(time.time() - t0, 1), "claims": claims}
     BOUNDS.mkdir(parents=True, exist_ok=True)
     tmp = BOUNDS / f"{cid}.json.tmp-{os.getpid()}"
     json.dump(res, open(tmp, "w"), indent=1, default=str)

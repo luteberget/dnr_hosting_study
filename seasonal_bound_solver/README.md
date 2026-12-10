@@ -2,7 +2,8 @@
 
 The dual solver, stage 6 (`bounds.py`), Python and Gurobi. For each case where the search found that hourly switching
 hosts more than two seasons do, it proves that no schedule of two seasons hosts the customer at a size between the
-two, as close to the hourly value as it can. `bounds.py` says in plain words what it does.
+two, as close to the searched seasonal value as it can. It tries a fixed list of sizes until the first
+proof and then bisects toward the searched seasonal value with the time the case has left. `bounds.py` says in plain words what it does.
 
 | File | Content |
 |---|---|
