@@ -1,37 +1,8 @@
 From d678df9246b0c2693ed38266f9971b09149007a3 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
 Date: Tue, 3 Nov 2026 16:02:02 +0100
-Subject: [PATCH 04/11] Model transformer loss in the direction of active power
- flow
+Subject: [PATCH 04/11] Transformer loss in the direction of flow
 
-Under reverse flow the transformer created power. The power arriving at
-the input side was the output side power divided by the power factor, so
-the loss was negative. The loss is now (1 - pf) times the power that
-enters the transformer, at whichever side active power enters. Forward
-flow is unchanged.
-
-- IteratedDistFlowProvider: input = output / pf for forward flow, output
-  * pf for reverse flow.
-- RadialFlow.PowerFlow: the ejected power follows the same rule.
-- PowerFlowExtensionMethods.TransformerLoss: new helper, (1 - pf) times
-  the larger of the active powers flowing into the line at its two ends.
-  With SimplifiedDistFlow (no loss in the flow) this is (1 - pf)|P|.
-  PowerLoss and the TotalLossObjective delta use it.
-- FlowConsistencyChecker checks the transformer loss and balance in the
-  direction of flow.
-
-The direction is decided by the sign of the active power. Reactive power
-is scaled together with active power, as before.
-
-Tests with case iv, an exporter behind a transformer (pf 0.98) with
-reverse flow in one period and forward flow in the other. Before the fix,
-Iterated DistFlow's line losses and generator power disagreed with
-pandapower, SimplifiedDistFlow reported a transformer loss of -24 kW, and
-the TotalLossObjective delta of a move that sends an export through a
-transformer with a lower power factor had the wrong sign.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
 ---
  .../Criteria/TotalLossObjective.cs            |  6 +-
  .../Sintef.Pgo.Core/Encoding/IPowerFlow.cs    | 20 ++++-

@@ -1,24 +1,8 @@
 From 078a930abdea282ad2fb4d7ae6144592c004d6f3 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
 Date: Tue, 3 Nov 2026 16:02:02 +0100
-Subject: [PATCH 03/11] Iterated DistFlow: convergence relative to total
- absolute demand, iteration limit
+Subject: [PATCH 03/11] Iterated DistFlow: new convergence test and iteration limit
 
-The convergence test was relative to the generator power. It was skipped
-when that power was exactly zero, which happens after the first iteration
-when the demands sum to zero (case vi: Exact after 1 iteration, generator
-power 0 instead of the 1358 W loss), and it is ill-conditioned when exports
-balance the load (case v). The change in generator power is now compared
-with ConvergenceTolerance (new option, default 1e-12) times the total
-absolute demand in the tree, and at least two iterations are required.
-
-There was no iteration limit by default (MaxIterations = int.MaxValue).
-The new option IterationLimit (default 10000) stops an iteration that does
-not converge, with status Failed. MaxIterations keeps its meaning (stop
-early, status Approximate).
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
 ---
  .../PowerFlow/IteratedDistFlowProvider.cs     | 57 ++++++++++++++++---
  .../NegativeLoadTests.cs                      | 52 +++++++++++++++++

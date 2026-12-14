@@ -3,19 +3,6 @@ From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
 Date: Tue, 3 Nov 2026 16:02:02 +0100
 Subject: [PATCH 07/11] Provider capacity limits the magnitude of active power
 
-SubstationCapacityConstraint only checked generation above capacity, so a
-provider could absorb any amount of exported power. It now compares |P|
-with the provider's active generation capacity in the full check, the
-move check (LegalMove), the penalty (Value, DeltaValue), the annotation
-and Reason. A transformer rating applies in both directions. p_gen_min is
-not used and need not be negative.
-
-The tests check the full check with Iterated DistFlow on case iii, and
-LegalMove and DeltaValue with Simplified DistFlow on moves that shift
-exporters between two providers, and between two automatic transformers.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
 ---
  .../Criteria/SubstationCapacityConstraint.cs  | 17 +++--
  .../JsonApi/JsonClasses.cs                    |  2 +

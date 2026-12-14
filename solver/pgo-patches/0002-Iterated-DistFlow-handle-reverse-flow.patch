@@ -3,31 +3,6 @@ From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
 Date: Tue, 3 Nov 2026 16:02:01 +0100
 Subject: [PATCH 02/11] Iterated DistFlow: handle reverse flow
 
-Two checks assumed that power flows away from the providers.
-
-- The divergence test marked the flow Failed when the active line loss
-  exceeded the active power at the line's downstream end. That power is
-  negative when the subtree exports, so any reverse flow failed. The test
-  now compares the magnitudes of the complex loss and power. |loss| >
-  |power| means |zI| > |V| at the downstream end, which no valid solution
-  has. For forward flow at unity power factor this is the old test
-  (DivergenceIsReported still reports divergence after 220 iterations).
-- FlowConsistencyChecker put a bus injection on the 'in' or 'out' side of
-  the node balance by its sign. With an exporting consumer or an absorbing
-  provider this put two large, cancelling terms on one side, and rounding
-  errors of 1e-8 VA showed as relative errors near 1. Generation now goes
-  on the 'in' side and consumption on the 'out' side, by the bus' role.
-
-Adds the networks in Tests/Data/NegativeLoad with their pandapower power
-flows, and make_negload_cases.py, which makes them. The tests cover case i
-(an exporter, the trunk still flows forward), ii (reverse flow on two
-branches) and iii (a whole feeder exports through the provider). Before
-the fix, ii and iii fail after one iteration. The JSON input still rejects
-negative active load, so the test helper sets the active loads after
-parsing.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
 ---
  .../PowerFlow/IteratedDistFlowProvider.cs     |   6 +-
  .../Util/FlowConsistencyChecker.cs            |   6 +-

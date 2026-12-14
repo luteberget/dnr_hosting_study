@@ -1,16 +1,8 @@
 From b31490afe08ad5fed9fcb75d464c9058a4e2d6fe Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
 Date: Tue, 3 Nov 2026 16:02:01 +0100
-Subject: [PATCH 01/11] Allow negative active demand in PowerDemands
+Subject: [PATCH 01/11] Allow negative active demand
 
-PowerDemands.SetPowerDemand threw on a negative active demand. A negative
-active demand is a net export from a consumer whose local generation
-exceeds its local load. The core can now represent it, so that the power
-flow and the criteria can be made to handle it in the following commits.
-The JSON and CIM inputs still reject negative active load.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
 ---
  .../Sintef.Pgo.Core/Encoding/PowerDemands.cs  |  9 ++--
  .../NegativeLoadTests.cs                      | 46 +++++++++++++++++++

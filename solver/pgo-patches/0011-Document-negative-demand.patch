@@ -1,17 +1,8 @@
 From 19c2de395fddf03ca36080a1e4afb7bfa79d34ba Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
 Date: Tue, 3 Nov 2026 16:02:02 +0100
-Subject: [PATCH 11/11] Document negative demand in the model description and
- the changelog
+Subject: [PATCH 11/11] Document negative demand
 
-model.md gets a section on negative demand (net export): the sign
-convention, power flow and voltage limits, transformers, substation
-capacity on the magnitude of active power, KILE on the net load truncated
-at zero, and how reported flows show reverse flow. Changelog.txt lists the
-client-visible changes.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
 ---
  .../REST API/Sintef.Pgo.REST/wwwroot/Changelog.txt  | 12 ++++++++++++
  docs/documentation/model.md                         | 13 +++++++++++++

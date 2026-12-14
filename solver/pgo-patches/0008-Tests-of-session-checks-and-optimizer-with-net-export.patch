@@ -1,20 +1,8 @@
 From 7bec366d2e6858e561240947f03fbc5b3fea04c4 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
 Date: Tue, 3 Nov 2026 16:02:02 +0100
-Subject: [PATCH 08/11] Add tests of session checks and optimizer with net
- export
+Subject: [PATCH 08/11] Tests of session checks and optimizer with net export
 
-PgoProblem.AnalyseDemandsCurrentsAndVoltages compares the magnitude of
-the total net demand with the generation capacity, so a net export within
-the capacity passes and a larger one is reported. ConfigOptimizer assumes
-a lower bound of zero. With exporters every objective component stays
-non-negative and a short ruin and recreate run completes, also on a
-network with automatic transformers where the flow through them changes
-direction between periods. Iterated DistFlow converges for the best
-solution in every period. No code changes were needed.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
 ---
  .../NegativeLoadTests.cs                      | 111 ++++++++++++++++++
  1 file changed, 111 insertions(+)

@@ -1,26 +1,8 @@
 From bd0e0bbf63b64b465df7aa2ae365326fd2afc468 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
 Date: Tue, 3 Nov 2026 16:02:02 +0100
-Subject: [PATCH 06/11] KILE: truncate negative net load at zero per consumer
- and period
+Subject: [PATCH 06/11] KILE: truncate negative net load at zero
 
-An exporting consumer gave a negative expected energy not supplied, so
-the KILE cost could be negative (-0.116 NOK in the test), which rewards
-disconnecting the exporter. ExpectedConsumptionFromDemand.PowerSpans now
-reports max(0, active demand). All KILE computations, with and without
-ExpectedConsumptionCache, go through it, so KILE is never negative. The
-truncation is constant within a period, so the cache's interpolation
-stays exact.
-
-This understates the cost for prosumers, whose local generation also
-stops in an outage, since only the net load is known.
-
-The tests check, with and without the cache, that KILE with exporting
-consumers equals KILE with their active load set to zero in those
-periods, and that the KILE delta agrees with the full value.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
 ---
  .../Kile/ExpectedConsumptionFromDemand.cs     | 11 ++-
  .../NegativeLoadTests.cs                      | 90 +++++++++++++++++++

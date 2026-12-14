@@ -1,27 +1,8 @@
 From 7f15b7caff15e05377bf16291d37db025f1419a0 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
 Date: Tue, 3 Nov 2026 16:02:02 +0100
-Subject: [PATCH 10/11] Accept negative active load in the JSON input
+Subject: [PATCH 10/11] JSON input: accept negative active load
 
-PgoJsonParser rejected negative p_loads. A negative active load is now
-accepted as a net export from the consumer. The sign check also caught
-minus infinity, so loads that are not finite numbers (NaN or infinite,
-active or reactive) are now rejected with an error message. The CIM input
-keeps rejecting non-positive consumer load.
-
-Tests:
-- The shared input variations, run through the core, the .NET API and
-  the REST API, list a negative active load as valid input and
-  non-finite loads as errors.
-- New .NET API and REST API tests create a session with net export (case
-  iii) and check the reported reverse flow and voltages against
-  pandapower, and that a provider absorbing more than its capacity is
-  reported. The .NET API test also checks that an exporting consumer has
-  zero KILE cost in the solution.
-- The core test helper now reads the test cases through the JSON input.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
 ---
  .../Sintef.Pgo.Core/Parsers/PgoJsonParser.cs  |   8 +-
  .../JsonApi/JsonClasses.cs                    |   1 +

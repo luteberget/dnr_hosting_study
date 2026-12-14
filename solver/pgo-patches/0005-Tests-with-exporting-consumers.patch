@@ -1,28 +1,8 @@
 From 3a2c1d0a1fd927b6cae815c5b33abd03a2ea4e01 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Bj=C3=B8rnar=20Luteberget?= <bjornar.luteberget@sintef.no>
 Date: Tue, 3 Nov 2026 16:02:02 +0100
-Subject: [PATCH 05/11] Add tests of overvoltage, move deltas and automatic
- transformers with exporters
+Subject: [PATCH 05/11] Tests with exporting consumers
 
-Tests only. They pass without code changes.
-
-- Overvoltage from export is a violation with Iterated and Simplified
-  DistFlow, also with a lower voltage limit of 0, and LegalMove and
-  DeltaValue agree with the full check.
-- CriteriaTests: TotalLoss, LineCapacity and ConsumerVoltageLimits deltas
-  on the modified Baran-Wu case with every third consumer exporting.
-- SimplifiedDistflowCorrectnessTests: flow deltas with exporters, on the
-  small test network and through fixed ratio and automatic transformers.
-- Automatic transformers with exporters downstream (case vii) and upstream
-  (case viii): Iterated DistFlow matches pandapower, holds the output
-  voltage and converges in few iterations, also when the active power
-  through the transformer is near zero with a large reactive flow, and
-  when the export raises the input voltage 9 percent above nominal.
-  Simplified DistFlow holds the output voltage and stays within 2 percent
-  of pandapower. The criteria deltas agree with the full evaluation.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WQpMLcM8osKFeBS2nko935
 ---
  .../Sintef.Pgo.Core.Tests/CriteriaTests.cs    |  61 ++++++
  .../NegativeLoadTests.cs                      | 181 ++++++++++++++++++
