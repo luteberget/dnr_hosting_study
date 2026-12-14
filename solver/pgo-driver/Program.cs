@@ -1,28 +1,3 @@
-// pgo-driver: the power flow of a radial configuration over many hours, on a case folder.
-//
-// A case folder holds network.json and start.json (PGO's format), year.json and year.bin (the loads of every
-// consumer per hour, and optionally the new customer's node and profile), and optionally case.json, whose
-// region_nodes and region_providers restrict the limits that are checked, and has_pv says whether the case has
-// rooftop solar.
-//
-//   pgo-driver flow CASE --out FILE [--open FILE] [--hours FILE] [--factors FILE] [--lines FILE] [--size MW]
-//       Iterated DistFlow (BatchFlow.cs) of one configuration over the hours. --open is a JSON list of the open
-//       switches (default start.json), --hours a JSON list of hours (default all), --factors a JSON list with a
-//       factor per consumer column of year.bin, --lines a JSON list of lines whose current is written per hour,
-//       --size the customer's size in MW. Writes the peak current of every line, the current of the listed lines
-//       per hour, the active power out of every provider per hour, and the limit measures per hour.
-//   pgo-driver check CASE
-//       Exact checks served on stdin and stdout, one JSON request per line,
-//       {"configs": [[open switches], ...], "size": MW, "hours": [...], "per_hour": false}. Answers per configuration
-//       whether it meets every limit of the region in every hour, its largest violation and the hour of it, and with
-//       per_hour the fit and the violation of every hour. A configuration that is not radial or leaves a bus
-//       unsupplied fails with violation 1e300 and hour -1.
-//   pgo-driver search CASE --out FILE [--budget FLOWS]
-//       The largest size of the new customer that a schedule of each level can host, found by search (Levels.cs,
-//       Search.cs, Capacity.cs). F is one configuration all year, S2 two configurations on two blocks of days, and H
-//       one configuration per hour. Writes per level the size, the smallest size at which the search failed, the
-//       switch actions, the losses, the schedule (as runs of configurations) and the hours it violates on a fresh
-//       evaluation, and the configurations of all schedules. --budget caps the flows of one search (default 2e6).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -35,11 +10,46 @@ namespace PgoDriver
 {
 	static class Program
 	{
+		const string Usage = @"pgo-driver: the power flow of a radial configuration over many hours, on a case folder.
+
+CASE holds network.json and start.json (PGO's format), year.json and year.bin (the loads of every consumer per
+hour, and optionally the new customer's node and profile), and optionally case.json (region_nodes and
+region_providers restrict the limits that are checked, has_pv says whether the case has rooftop solar).
+
+pgo-driver flow CASE --out FILE [--open FILE] [--hours FILE] [--factors FILE] [--lines FILE] [--size MW]
+    Iterated DistFlow of one configuration over the hours. Writes the peak current of every line, the current of
+    the --lines per hour, the active power out of every provider per hour, and the limit measures per hour.
+    --open     JSON list of the open switches (default start.json)
+    --hours    JSON list of hours (default all)
+    --factors  JSON list of a factor per consumer column of year.bin
+    --lines    JSON list of lines whose current is written per hour
+    --size     the new customer's size in MW (default 0)
+
+pgo-driver check CASE
+    Exact checks, one JSON request per line on stdin and one answer per line on stdout. A request is
+    {""configs"": [[open switches], ...], ""size"": MW, ""hours"": [...], ""per_hour"": false}. The answer says per
+    configuration whether it meets every limit of the region in every hour, its largest violation and the hour of
+    it, and with per_hour the fit and violation of every hour. A configuration that is not radial or leaves a bus
+    unsupplied fails with violation 1e300 and hour -1.
+
+pgo-driver search CASE --out FILE [--budget FLOWS]
+    The largest size of the new customer that a schedule of each level hosts: F, one configuration all year; S2,
+    two configurations on two blocks of days; H, one configuration per hour. Writes per level the size, the
+    smallest size at which the search failed, the switch actions, the losses, the schedule as runs of
+    configurations and the hours it violates on a fresh evaluation, and the configurations of all schedules.
+    --budget   the most power flows of one search (default 2e6)
+";
+
 		static int Main(string[] args)
 		{
+			if (args.Length > 0 && (args[0] == "--help" || args[0] == "-h"))
+			{
+				Console.Out.Write(Usage);
+				return 0;
+			}
 			if (args.Length < 2)
 			{
-				Console.Error.WriteLine("usage: pgo-driver flow|check|search CASE [--option value ...]");
+				Console.Error.Write(Usage);
 				return 2;
 			}
 			var o = new Dictionary<string, string>();
@@ -68,6 +78,7 @@ namespace PgoDriver
 					break;
 				default:
 					Console.Error.WriteLine($"unknown command {args[0]}");
+					Console.Error.Write(Usage);
 					return 2;
 			}
 			Console.Error.WriteLine($"{args[0]}: {watch.Elapsed.TotalSeconds:F1} s");
