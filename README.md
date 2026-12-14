@@ -68,3 +68,6 @@ uv run --frozen python -I -m solver.search <case-id>
 uv run --frozen python -I -m seasonal_bound_solver.bounds <case-id>
 ```
 
+## Use of language models
+
+The LLM model Claude Opus 5.5 was used in developing the code in this repository.
